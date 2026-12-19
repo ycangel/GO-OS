@@ -1,0 +1,41 @@
+name: GO OS Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  baseline-and-guard-kit:
+    name: Baseline Consistency, Schemas & GO OS Guard Kit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify GO OS v0.5.0 release consistency & links
+        run: python3 scripts/check_release_consistency.py
+
+      - name: Validate canonical JSON Schemas
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install "jsonschema>=4"
+          python3 tests/validate_json_schemas.py
+
+      - name: Run go-os-guard full unit & adversarial regression suite (-W error)
+        run: PYTHONPATH=packages/go_os_guard python3 -B -W error -m unittest discover -s packages/go_os_guard/tests -v
+
+      - name: Enforce GO-AST-000..010 invariants on go-os-guard source & tests
+        run: |
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-ast --repo-root packages/go_os_guard/go_os_guard --max-file-lines 1500
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-ast --repo-root packages/go_os_guard/tests --max-file-lines 1500
+
+      - name: Enforce zero-secret & zero-PII public leak guard on go-os-guard
+        run: PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-leaks --repo-root packages/go_os_guard

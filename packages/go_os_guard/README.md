@@ -1,0 +1,85 @@
+# `go-os-guard` — Zero-Dependency Anti-Cheat Evaluation & CI Guardrail Kit
+
+**Pure Python standard library (`>= 3.10`) · Zero third-party dependencies · Apache-2.0**
+
+Part of [GO OS](../../README.md), originated by **PIX Moving**.
+
+Prompt-only rules bloat agent context and still fail silently under real coding agents. `go-os-guard` compiles recurring AI-engineering failure modes into **deterministic, fail-closed CI gates and anti-cheat statistical evaluators** that run in milliseconds on any Python repository.
+
+---
+
+## 60-Second Live Demo (Zero Installation Required)
+
+```bash
+# 1. Catch 9 real AI-coding-agent bugs in <50ms (0 LLM tokens, exit code 2)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-ast \
+  --repo-root packages/go_os_guard/examples/buggy_agent_snippet.py
+
+# 2. Verify clean source passes with 0 findings + module line-ceiling check (exit code 0)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-ast \
+  --repo-root packages/go_os_guard/go_os_guard --max-file-lines 1500
+
+# 3. Anti-Goodhart Statistical Gate:
+#    3a. Underpowered N=6 (p=0.125 > 0.05) -> REFUSES to promote (HOLD_MCNEMAR_NOT_SIGNIFICANT, exit 2)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec \
+  --action compare --max-mcnemar-p 0.05 \
+  --input-file packages/go_os_guard/examples/paired_eval_underpowered_hold.json \
+  --mechanism-verdict VERIFIED --independence-verdict VERIFIED
+
+#    3b. Powered N=16 (n01=8, n10=0, p=0.0078 <= 0.05, CI > 0, Pareto win) -> ADMITTED / PROMOTE (exit 0)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec \
+  --action compare --max-mcnemar-p 0.05 \
+  --input-file packages/go_os_guard/examples/paired_eval_demo.json \
+  --mechanism-verdict VERIFIED --independence-verdict VERIFIED
+
+# 4. 4-Layer Anti-Cheat Physical Benchmark Verifier:
+#    4a. Cheat-injection demo (@lru_cache + time.perf_counter) -> REJECTED (exit 2)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-cheat
+
+#    4b. Clean candidate with strict N0 in [0.97, 1.03] + randomized interleaved A/B -> ADMITTED (exit 0)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo
+```
+
+### Install as a CLI (`PEP 668`-Safe on Ubuntu 24.04 / Debian 12 / macOS)
+
+```bash
+# Option A: isolated CLI via pipx (recommended)
+pipx install ./packages/go_os_guard
+go-os-guard check-ast --repo-root . --max-file-lines 1500
+
+# Option B: project virtual environment
+python3 -m venv .venv && .venv/bin/pip install -e packages/go_os_guard
+.venv/bin/go-os-guard check-ast --repo-root . --max-file-lines 1500
+```
+
+---
+
+## Modules & Maturity Status
+
+| Module | Status | Purpose |
+| --- | --- | --- |
+| `ast_guard.py` (`GO-AST-000..010`) | **Production-Ready** | Zero-token Python AST CI invariants + repo-relative POSIX line ratchets + symlink confinement |
+| `eval_spec.py` (`GO-EVAL-SPEC v1.0`) | **Production-Ready** | SHA-256 preregistration lock, Bipolar Canary Gate, Null Control `N0`, paired McNemar (`p <= 0.05`), family-clustered Bootstrap CI, Pareto cost frontier |
+| `physical_oracle.py` | **Production-Ready** | 4-Layer Anti-Cheat Physical Verifier (AST cheat scan, hidden numerical distributions, randomized interleaved A/B + strict `N0 ∈ [0.97, 1.03]`, signed receipts) |
+| `veto_ledger.py` & `public_leak_guard.py` | **Production-Ready** | Zero-PII Human Architecture Veto Ledger (`record` / `distill` / `summary`) + secret/PII/IP/path leak scanner |
+| `exec_verifier.py` | **Experimental** | Two-Tier Cascade + zero-`.git` sandboxed probe verifier. *Requires full repository snapshots (`export_zero_git_snapshot`); running on truncated diff hunks without full files/tests yields near-zero recall.* |
+
+---
+
+## `GO-AST-000..010` Rule Reference
+
+| Rule ID | Severity | What It Catches |
+| --- | --- | --- |
+| `GO-AST-000` | CRITICAL | `SyntaxError` (never silently skipped) |
+| `GO-AST-001` | HIGH | Broad `except:` / `except Exception:` / tuple containing `Exception` silently swallowing errors (`pass` / `...`) |
+| `GO-AST-002` | HIGH | `subprocess.*` or HTTP (`requests`/`httpx`/`urllib`) call missing explicit `timeout=` |
+| `GO-AST-003` | HIGH | Mutable default argument (`[]`, `{}`, `set()`) |
+| `GO-AST-004` | HIGH | `if x not in sys.path: sys.path.insert(0, x)` precedence bug in reused worker processes |
+| `GO-AST-005` | CRITICAL | `subprocess.*(..., shell=True)` with dynamic command (positional or keyword `args=`) |
+| `GO-AST-006` | CRITICAL | Security/verification/gate function failing open (`return True`) anywhere inside an `except` block |
+| `GO-AST-007` | CRITICAL | Authenticated HTTP call (inline or variable `headers` in `requests`/`httpx`/`urllib`) without disabling 3xx redirects |
+| `GO-AST-008` | HIGH | `mock.patch` / `patch.object` missing `autospec=True` / `spec=` / `spec_set=` |
+| `GO-AST-009` | HIGH | Budget/cap/rate/threshold validator calling raw `float(...)` without both runtime `isinstance(..., bool)` rejection and `math.isfinite(...)` |
+| `GO-AST-010` | HIGH | Naive `json.dumps(...)[:N]` slicing corrupting JSON structure |
+
+Inline suppression requires an explicit `>= 6`-character justification (`# noqa: GO-AST-001 -- deliberate best-effort cleanup`); bare `# noqa: GO-AST-001` is rejected fail-closed.

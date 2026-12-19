@@ -1,0 +1,25 @@
+{
+  "description": "Underpowered N=6 example (n01=4, n10=0, exact McNemar p=0.125 > 0.05) -> demonstrates GO-EVAL-SPEC refusing premature promotion (HOLD_MCNEMAR_NOT_SIGNIFICANT).",
+  "family_map": {
+    "T-01": "fam_a",
+    "T-02": "fam_b",
+    "T-03": "fam_c",
+    "T-04": "fam_d",
+    "T-05": "fam_e",
+    "T-06": "fam_f"
+  },
+  "trials": [
+    {"arm": "A0", "task_id": "T-01", "seed": 1, "family_id": "fam_a", "outcome": "fail", "total_usd": 0.05, "wall_s": 10.0, "model_fingerprint": "base-v1", "interleave_order": 0},
+    {"arm": "A2", "task_id": "T-01", "seed": 1, "family_id": "fam_a", "outcome": "pass", "total_usd": 0.20, "wall_s": 25.0, "model_fingerprint": "cand-v1", "interleave_order": 1},
+    {"arm": "A0", "task_id": "T-02", "seed": 1, "family_id": "fam_b", "outcome": "fail", "total_usd": 0.05, "wall_s": 10.0, "model_fingerprint": "base-v1", "interleave_order": 2},
+    {"arm": "A2", "task_id": "T-02", "seed": 1, "family_id": "fam_b", "outcome": "pass", "total_usd": 0.20, "wall_s": 25.0, "model_fingerprint": "cand-v1", "interleave_order": 3},
+    {"arm": "A0", "task_id": "T-03", "seed": 1, "family_id": "fam_c", "outcome": "fail", "total_usd": 0.05, "wall_s": 10.0, "model_fingerprint": "base-v1", "interleave_order": 4},
+    {"arm": "A2", "task_id": "T-03", "seed": 1, "family_id": "fam_c", "outcome": "pass", "total_usd": 0.20, "wall_s": 25.0, "model_fingerprint": "cand-v1", "interleave_order": 5},
+    {"arm": "A0", "task_id": "T-04", "seed": 1, "family_id": "fam_d", "outcome": "fail", "total_usd": 0.05, "wall_s": 10.0, "model_fingerprint": "base-v1", "interleave_order": 6},
+    {"arm": "A2", "task_id": "T-04", "seed": 1, "family_id": "fam_d", "outcome": "pass", "total_usd": 0.20, "wall_s": 25.0, "model_fingerprint": "cand-v1", "interleave_order": 7},
+    {"arm": "A0", "task_id": "T-05", "seed": 1, "family_id": "fam_e", "outcome": "pass", "total_usd": 0.05, "wall_s": 10.0, "model_fingerprint": "base-v1", "interleave_order": 8},
+    {"arm": "A2", "task_id": "T-05", "seed": 1, "family_id": "fam_e", "outcome": "pass", "total_usd": 0.20, "wall_s": 25.0, "model_fingerprint": "cand-v1", "interleave_order": 9},
+    {"arm": "A0", "task_id": "T-06", "seed": 1, "family_id": "fam_f", "outcome": "pass", "total_usd": 0.05, "wall_s": 10.0, "model_fingerprint": "base-v1", "interleave_order": 10},
+    {"arm": "A2", "task_id": "T-06", "seed": 1, "family_id": "fam_f", "outcome": "pass", "total_usd": 0.20, "wall_s": 25.0, "model_fingerprint": "cand-v1", "interleave_order": 11}
+  ]
+}

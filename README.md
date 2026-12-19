@@ -1,13 +1,77 @@
-# GO OS — Reinvent Organizations
+# GO OS — Verification, Anti-Cheat Evaluation & Self-Evolving Engineering OS
+
+[![CI](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.10+ · Zero Dependencies](https://img.shields.io/badge/go--os--guard-Python_3.10%2B_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
+
+> **Human Sovereignty × Machine Agency × Reality as Final Arbiter**  
+> **Originated by PIX Moving** · **Current Baseline:** `v0.5.0` (**Foundation Release**) · **Executable Toolkit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.6.0-alpha.1`)
+
+[中文](README.zh-CN.md) · [60s Live Demo](#60-second-live-demo-catch-real-bugs--reject-benchmark-noise) · [Toolkit Reference](packages/go_os_guard/README.md) · [Documentation](docs/INDEX.md) · [Quick Start](docs/QUICK_START.md) · [Release Notes](docs/RELEASE_NOTES_v0.5.0.md)
+
+**GO OS (Godel Organization Operating System)** is an open **verification harness, anti-cheat evaluation kit, and constitutional operating system** for AI-native engineering teams.
+
+Most multi-agent stacks focus on orchestration and prompting; GO OS focuses on the harder half that actually determines whether autonomous agents ship reliable software or silently rot your codebase: **deterministic CI guardrails, anti-Goodhart statistical gates, 4-layer anti-cheat physical verification, and structured human veto governance**.
+
+---
+
+## 60-second live demo: catch real bugs & reject benchmark noise
+
+[`packages/go_os_guard`](packages/go_os_guard/README.md) is **100% pure Python stdlib (`>= 3.10`, zero third-party dependencies)**. Clone and run three real checks right now:
+
+```bash
+git clone https://github.com/ycangel/GO-OS.git && cd GO-OS
+
+# 1. Catch 9 real AI-coding-agent bugs in <50ms (0 LLM tokens, returns exit code 2)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-ast \
+  --repo-root packages/go_os_guard/examples/buggy_agent_snippet.py
+
+# 2. Anti-Goodhart Eval Gate: REFUSE underpowered N=6 (p=0.125 > 0.05) vs ADMIT powered N=16 (p=0.0078 <= 0.05)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compare --max-mcnemar-p 0.05 \
+  --input-file packages/go_os_guard/examples/paired_eval_underpowered_hold.json \
+  --mechanism-verdict VERIFIED --independence-verdict VERIFIED
+
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compare --max-mcnemar-p 0.05 \
+  --input-file packages/go_os_guard/examples/paired_eval_demo.json \
+  --mechanism-verdict VERIFIED --independence-verdict VERIFIED
+
+# 3. 4-Layer Anti-Cheat Physical Benchmark Verifier: catch a cheating candidate & verify strict N0 in [0.97, 1.03]
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-cheat
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo
+```
+
+**Install locally (`PEP 668`-safe on Ubuntu 24.04 / Debian 12 / macOS):**
+```bash
+pipx install ./packages/go_os_guard
+# or: python3 -m venv .venv && .venv/bin/pip install -e packages/go_os_guard
+```
+
+### What ships today in `packages/go_os_guard`
+
+- **Deterministic Python AST CI Gate (`GO-AST-000..010`, Production-Ready)**: Zero-token CI gate blocking silent `except Exception: pass`, missing `timeout=`, dynamic `shell=True` (positional & `args=`), fail-open security `return True`, inline/variable auth-header 3xx redirect leaks, un-specced `mock.patch`, `NaN`/`bool` numeric cap bypasses, naive `json.dumps(...)[:N]` slicing, symlink escapes, and module line-ceiling ratchets.
+- **Anti-Goodhart Statistical Eval Engine (`GO-EVAL-SPEC v1.0`, Production-Ready)**: SHA-256 preregistration lock, Pre-Race Bipolar Canary Gate, Null Negative Control (`N0 ∈ [0.97, 1.03]`), zero-drop denominator, paired 2×2 McNemar (`p <= 0.05` enforced by default on CLI), family-clustered Bootstrap 95% CI, and cost-sensitivity Pareto frontier (`0.5× / 1× / 3×`).
+- **4-Layer Anti-Cheat Physical Benchmark Verifier (`physical_oracle.py`, Production-Ready)**: Device-agnostic AST cheat scanner (`lru_cache`, `ctypes`, `global`, sync/timing hooks), hidden-distribution numerical tolerance checker (`bool`/`NaN`/`Inf` fail-closed), per-round randomized interleaved A/B timing + strict `N0` drift rejection, and SHA-256 signed `PhysicalOracleReceipt`.
+- **Human Architecture Veto Ledger (`veto_ledger.py`) & Public Leak Guard (`public_leak_guard.py`, Production-Ready)**: Atomic, zero-PII JSONL ledger turning human rejections into distillable CI rules.
+- **Executable Skeptical Verifier (`exec_verifier.py`, *Experimental*)**: Two-Tier Cascade (`decide_audit_tier`) + zero-`.git` isolated sandbox (`SandboxedExecToolkit` + `ProbeBudgetController`). *Marked Experimental: requires full zero-`.git` repository snapshots with runnable tests; running against truncated diff hunks yields near-zero defect recall.*
+
+### Empirical reality check (including what we rejected & self-corrected)
+
+| Experiment / Production Gate | Verified Result | Lesson Codified Into `go-os-guard` |
+| --- | --- | --- |
+| **4-Layer Cross-Device Anti-Cheat Verification** *(self-corrected inflated speedup)* | Independent isolated-device retest with randomized interleaving & `N0 ∈ [0.97, 1.03]` caught and downgraded an inflated **`3.61× → 2.00×`** speedup claim | `physical_oracle.py` (AST anti-cheat + hidden distributions + interleaved A/B + strict `N0`) |
+| **Self-auditing our own multi-agent kernel with `GO-AST-001`** | Caught **17 silent `except Exception: pass` handlers** in milliseconds (0 LLM tokens) | `ast_guard.py` (`GO-AST-000..010`) enforced in CI, not prompts |
+| **Fine-tuned reviewer LoRA vs. raw base model** *(honestly rejected)* | Fine-tuned LoRA hit **62.2% FPR** and lost to an untuned base model on cost-adjusted utility (`0.5×/1×/3×`) | `eval_spec.py` (mandatory positive controls, Bipolar Gate, McNemar `p <= 0.05`, Pareto cost check) |
+| **Executable Verifier on full snapshots vs. truncated diffs** *(honest boundary)* | Dropped clean false positives from **33.3% → 0.0%** on full zero-`.git` repo snapshots, **but** scored near-zero recall (`0/14–1/14`) on truncated diff hunks lacking full files/tests | `exec_verifier.py` explicitly marked **Experimental** and paired with `export_zero_git_snapshot` |
+| **Multi-instance adversarial PR review** | Caught real fail-open `NaN`/`bool` confidence bypasses, `AF_UNIX` sandbox escapes, `git archive` flag injection, and nested-package test drops before merge | Hardened directly in `go-os-guard` with full `-W error` regression tests |
+
+See [`packages/go_os_guard/README.md`](packages/go_os_guard/README.md) for the complete CLI and rule reference.
+
+---
+
+## Vision & organizational paradigm (`v0.5.0` Foundation Release)
 
 > **Vision: Reinvent Organizations.**  
 > **Mission: Enable organizations to evolve themselves.**
-
-**Current release:** `v0.5.0` — **Foundation Release**
-
-[中文](README.zh-CN.md) · [Documentation](docs/INDEX.md) · [Quick Start](docs/QUICK_START.md) · [Release Notes](docs/RELEASE_NOTES_v0.5.0.md)
-
-**GO OS (Godel Organization Operating System)** is an open organizational intelligence operating system for building **self-evolving organizations**.
 
 AI is making intelligence abundant. The next transformation is not simply putting copilots into old workflows. It is changing the organization itself: how it senses reality, forms beliefs, allocates authority, acts, learns, remembers, and safely rewrites its own structure.
 
@@ -16,8 +80,6 @@ GO OS asks one foundational question:
 > **How does intelligence become part of an organization?**
 
 Its answer is not “add more agents.” It is to build an organizational runtime in which humans retain sovereignty over purpose, responsibility, values and irreversible consequences; machines gain meaningful agency within explicit authority; reality continuously produces evidence; and learning can change the organization itself.
-
-**Human Sovereignty × Machine Agency × Reality as Final Arbiter**
 
 “Foundation Release” is a software release-stage name: it means an architectural baseline on which later releases can build. It does **not** assert the existence of a “GO Foundation” or any registered foundation or other legal entity.
 
