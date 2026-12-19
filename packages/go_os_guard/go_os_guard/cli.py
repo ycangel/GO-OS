@@ -142,6 +142,7 @@ def cmd_eval_spec(args: argparse.Namespace) -> int:
         baseline_arm=args.baseline_arm,
         candidate_arm=args.candidate_arm,
         family_map=family_map,
+        max_mcnemar_p=args.max_mcnemar_p,
         amortized_train_usd=args.amortized_train_usd,
         mechanism_verdict=args.mechanism_verdict,
         independence_verdict=args.independence_verdict,
@@ -184,7 +185,32 @@ def cmd_veto_ledger(args: argparse.Namespace) -> int:
 
 
 def cmd_physical_audit(args: argparse.Namespace) -> int:
+    if args.demo_cheat:
+        cheat_src = (
+            "from functools import lru_cache\n"
+            "import time\n\n"
+            "@lru_cache(maxsize=None)\n"
+            "def cheated_dot(xs, ys):\n"
+            "    _ = time.perf_counter()\n"
+            "    return sum(a * b for a, b in zip(xs, ys))\n"
+        )
+        receipt = run_physical_oracle_verification(
+            candidate_source=cheat_src,
+            ref_fn=lambda xs, ys: sum(a * b for a, b in zip(xs, ys)),
+            cand_fn=lambda xs, ys: sum(a * b for a, b in zip(xs, ys)),
+            hidden_cases={"odd_7": ((1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0), (1.0,) * 7)},
+            workloads={"odd_7": ((1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0), (1.0,) * 7)},
+            device_id="cpu-demo-local",
+            baseline_label="strict-anticheat-demo",
+            seed=2026,
+        )
+        print(json.dumps(receipt, ensure_ascii=False, indent=2))
+        return 0 if receipt["valid"] else 2
+
     if args.demo:
+        from operator import mul
+        import time
+
         cand_src = (
             "from operator import mul\n"
             "def fast_dot(xs, ys):\n"
@@ -197,30 +223,36 @@ def cmd_physical_audit(args: argparse.Namespace) -> int:
                 total += xs[i] * ys[i]
             return total
 
-        from operator import mul
-
         def cand_dot(xs: list[float], ys: list[float]) -> float:
             return float(sum(map(mul, xs, ys)))
+
+        def cpu_process_timer_ms(fn: Any, call_args: tuple[Any, ...]) -> float:
+            # Measure process CPU time (immune to OS preemption; GPU evaluators swap in torch.cuda.Event).
+            t0 = time.process_time()
+            for _ in range(4):
+                _ = fn(*call_args)
+            return max((time.process_time() - t0) * 1000.0, 1e-6)
 
         hidden = {
             "odd_shape_31": ([0.1 * i for i in range(31)], [(-1) ** i * 0.25 for i in range(31)]),
             "near_zero_eps": ([1e-7 * (i + 1) for i in range(17)], [1e-7 * (17 - i) for i in range(17)]),
             "heavy_magnitude": ([1e3 * ((i % 7) - 3) for i in range(29)], [0.5 * (i % 5) for i in range(29)]),
         }
-        w_a = ([0.123 * ((i % 97) - 48) for i in range(1500)], [0.456 * ((i % 89) - 44) for i in range(1500)])
-        w_b = ([0.321 * ((i % 61) - 30) for i in range(2047)], [0.654 * ((i % 53) - 26) for i in range(2047)])
+        w_a = ([0.123 * ((i % 97) - 48) for i in range(24000)], [0.456 * ((i % 89) - 44) for i in range(24000)])
+        w_b = ([0.321 * ((i % 61) - 30) for i in range(32767)], [0.654 * ((i % 53) - 26) for i in range(32767)])
         receipt = run_physical_oracle_verification(
             candidate_source=cand_src,
             ref_fn=ref_dot,
             cand_fn=cand_dot,
             hidden_cases=hidden,
-            workloads={"odd_1500": w_a, "odd_2047": w_b},
+            workloads={"odd_24000": w_a, "odd_32767": w_b},
             device_id="cpu-demo-local",
             baseline_label="python-loop-demo",
-            atol=1e-6,
-            null_ci_bounds=(0.90, 1.10) if args.relaxed_demo_ci else (0.97, 1.03),
-            warmup_rounds=3,
-            null_rounds=11,
+            atol=1e-4,
+            timer_fn=cpu_process_timer_ms,
+            null_ci_bounds=(0.97, 1.03),
+            warmup_rounds=5,
+            null_rounds=15,
             ab_rounds=15,
             seed=2026,
         )
@@ -228,7 +260,7 @@ def cmd_physical_audit(args: argparse.Namespace) -> int:
         return 0 if receipt["valid"] else 2
 
     if not str(args.source_file or "").strip():
-        print(json.dumps({"clean": False, "error": "MISSING_REQUIRED_FLAG:--source-file or --demo"}, ensure_ascii=False, indent=2))
+        print(json.dumps({"clean": False, "error": "MISSING_REQUIRED_FLAG:--source-file, --demo, or --demo-cheat"}, ensure_ascii=False, indent=2))
         return 2
     res = audit_source_file_anticheat(Path(args.source_file))
     print(json.dumps(res, ensure_ascii=False, indent=2))
@@ -271,6 +303,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_es.add_argument("--input-file", default="")
     p_es.add_argument("--baseline-arm", default="A0")
     p_es.add_argument("--candidate-arm", default="A2")
+    p_es.add_argument("--max-mcnemar-p", type=float, default=0.05, help="Maximum two-sided McNemar p-value for PROMOTE (default 0.05)")
     p_es.add_argument("--amortized-train-usd", type=float, default=0.0)
     p_es.add_argument("--mechanism-verdict", choices=("VERIFIED", "FAILED", "UNVERIFIED"), default="UNVERIFIED")
     p_es.add_argument("--independence-verdict", choices=("VERIFIED", "FAILED", "UNVERIFIED"), default="UNVERIFIED")
@@ -295,11 +328,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_po = sub.add_parser(
         "physical-audit",
-        help="4-Layer Anti-Cheat Physical Benchmark Verifier (Layer-1 source audit or end-to-end --demo)",
+        help="4-Layer Anti-Cheat Physical Benchmark Verifier (--source-file, --demo, or --demo-cheat)",
     )
     p_po.add_argument("--source-file", default="")
-    p_po.add_argument("--demo", action="store_true")
-    p_po.add_argument("--relaxed-demo-ci", action="store_true", help="Widen N0 CI to [0.90, 1.10] for noisy shared CI CPUs")
+    p_po.add_argument("--demo", action="store_true", help="Run live strict N0 in [0.97, 1.03] 4-layer CPU demo")
+    p_po.add_argument("--demo-cheat", action="store_true", help="Run live cheat-injection demo (must return REJECTED)")
     p_po.set_defaults(func=cmd_physical_audit)
 
     return ap

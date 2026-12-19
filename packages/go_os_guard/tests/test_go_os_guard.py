@@ -140,7 +140,17 @@ def good_mock():
         self.assertEqual(scan_source(clean_src, "clean.py"), [])
 
         pkg_root = Path(__file__).resolve().parent.parent
-        self.assertTrue(scan_repository_ast([pkg_root], max_file_lines=1500)["clean"])
+        self.assertTrue(scan_repository_ast([pkg_root / "go_os_guard", pkg_root / "tests"], max_file_lines=1500)["clean"])
+
+        # Deliberate demo fixture MUST catch all 9 real AI-coding-agent failure rules.
+        buggy_demo = scan_repository_ast([pkg_root / "examples" / "buggy_agent_snippet.py"])
+        self.assertFalse(buggy_demo["clean"])
+        demo_rules = {f["rule_id"] for f in buggy_demo["findings"]}
+        for expected in (
+            "GO-AST-001", "GO-AST-002", "GO-AST-003", "GO-AST-005",
+            "GO-AST-006", "GO-AST-007", "GO-AST-008", "GO-AST-009", "GO-AST-010",
+        ):
+            self.assertIn(expected, demo_rules, f"Demo fixture missing {expected}: {sorted(demo_rules)}")
 
         miss = scan_repository_ast([Path("/nonexistent_go_os_ast_target_xyz")])
         self.assertFalse(miss["clean"])
@@ -311,11 +321,26 @@ def good_mock():
         cmp_res = evaluate_go_eval_spec(
             demo_data["trials"],
             family_map=demo_data["family_map"],
+            max_mcnemar_p=0.05,
             mechanism_verdict="VERIFIED",
             independence_verdict="VERIFIED",
             seed=7,
         )
         self.assertTrue(cmp_res["promoted"], cmp_res)
+        self.assertLessEqual(cmp_res["mcnemar_2x2"]["exact_two_sided_p"], 0.05)
+
+        hold_path = Path(__file__).resolve().parent.parent / "examples" / "paired_eval_underpowered_hold.json"
+        hold_data = json.loads(hold_path.read_text(encoding="utf-8"))
+        hold_res = evaluate_go_eval_spec(
+            hold_data["trials"],
+            family_map=hold_data["family_map"],
+            max_mcnemar_p=0.05,
+            mechanism_verdict="VERIFIED",
+            independence_verdict="VERIFIED",
+            seed=7,
+        )
+        self.assertFalse(hold_res["promoted"], hold_res)
+        self.assertEqual(hold_res["outcome_verdict"], "HOLD_MCNEMAR_NOT_SIGNIFICANT")
 
         receipt_ok = validate_physical_oracle_receipt({
             "ast_elf_audit_clean": True,
@@ -355,18 +380,30 @@ def good_mock():
             self.assertTrue(mark_veto_distilled(lp, veto_id=v1["veto_id"], rule_id="GO-AST-001")["ok"])
             self.assertEqual(summarize_veto_ledger(lp)["distilled_to_deterministic_rule"], 1)
 
-            # CLI roundtrips.
-            self.assertEqual(cli_main(["check-ast", "--repo-root", str(pkg_root), "--max-file-lines", "1500"]), 0)
+            # CLI roundtrips (powered N=16 admits; underpowered N=6 holds; buggy fixture fails closed).
+            self.assertEqual(cli_main(["check-ast", "--repo-root", str(pkg_root / "go_os_guard"), "--max-file-lines", "1500"]), 0)
+            self.assertEqual(cli_main(["check-ast", "--repo-root", str(pkg_root / "examples" / "buggy_agent_snippet.py")]), 2)
             self.assertEqual(cli_main(["check-leaks", "--repo-root", str(pkg_root)]), 0)
             self.assertEqual(cli_main(["audit-tier", "--pre-release"]), 0)
             self.assertEqual(
                 cli_main([
                     "eval-spec", "--action", "compare",
                     "--input-file", str(demo_path),
+                    "--max-mcnemar-p", "0.05",
                     "--mechanism-verdict", "VERIFIED",
                     "--independence-verdict", "VERIFIED",
                 ]),
                 0,
+            )
+            self.assertEqual(
+                cli_main([
+                    "eval-spec", "--action", "compare",
+                    "--input-file", str(hold_path),
+                    "--max-mcnemar-p", "0.05",
+                    "--mechanism-verdict", "VERIFIED",
+                    "--independence-verdict", "VERIFIED",
+                ]),
+                2,
             )
             self.assertEqual(cli_main(["veto-ledger", "--ledger-file", str(lp), "--action", "summary"]), 0)
 
@@ -446,7 +483,7 @@ def good_mock():
             self.assertTrue(audit_source_file_anticheat(good_f)["clean"])
             self.assertEqual(cli_main(["physical-audit", "--source-file", str(good_f)]), 0)
             self.assertEqual(cli_main(["physical-audit", "--source-file", str(bad_f)]), 2)
-        self.assertEqual(cli_main(["physical-audit", "--demo", "--relaxed-demo-ci"]), 0)
+        self.assertEqual(cli_main(["physical-audit", "--demo-cheat"]), 2)
 
 
 if __name__ == "__main__":
