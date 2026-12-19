@@ -1,13 +1,17 @@
 # GO OS — 重新发明组织
 
+[![CI](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.10+ · 零依赖](https://img.shields.io/badge/go--os--guard-Python_3.10%2B_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
+
 > **愿景：重新发明组织。**  
 > **使命：让组织自我进化。**
 
-**当前版本：** `v0.5.0` — **Foundation Release（奠基版本）**
+**当前版本：** `v0.5.0` — **Foundation Release（奠基版本）** · **新增可执行工具包：** [`packages/go_os_guard`](packages/go_os_guard/README.md)（`v0.6.0-alpha.1`）
 
-[English](README.md) · [文档总入口](docs/INDEX.md) · [快速开始](docs/QUICK_START.md) · [发布说明](docs/RELEASE_NOTES_v0.5.0.md)
+[English](README.md) · [30 秒上手可执行工具包](#30-秒体验可执行-rsi-工程工具包) · [文档总入口](docs/INDEX.md) · [快速开始](docs/QUICK_START.md) · [发布说明](docs/RELEASE_NOTES_v0.5.0.md)
 
-**GO OS（Godel Organization Operating System / 哥德尔组织操作系统）** 是一个面向**自我进化组织**的开放组织智能操作系统。
+**GO OS（Godel Organization Operating System / 哥德尔组织操作系统）** 是一个面向**自我进化组织**的开放组织智能操作系统与可执行验证工具包，由 **PIX Moving** 发起并在真实多 Agent 研发中持续实战打磨。
 
 AI 正在让智能从稀缺资源变成越来越丰富的基础能力。下一场真正深刻的变化，不只是把 Copilot、Agent 和大模型塞进旧流程，而是改变**组织本身是什么**：组织如何感知现实、形成认知、分配权力、采取行动、从经验中学习、保留记忆，并安全地改写自己的结构。
 
@@ -21,6 +25,46 @@ GO OS 从一个根本问题出发：
 > **人的主权 × 机器的行动权 × 现实拥有最终仲裁权**
 
 本文中的 **Foundation Release 统一译为“奠基版本”**，指后续版本可以在其上演进的软件与架构基线。它不表示存在名为 “GO Foundation / GO 基金会” 的组织，也不暗示已经注册基金会或其他法律实体。
+
+---
+
+## 30 秒体验可执行 RSI 工程工具包
+
+除了宪法规范与 Schema，GO OS 现已内置 **[`packages/go_os_guard`](packages/go_os_guard/README.md)** —— 一套**纯 Python 标准库（零三方依赖）**的可执行验证与硬护栏工具包，直接沉淀自高强度多 Agent 生产交付：
+
+- **0-Token 确定性 Python AST 门禁（`GO-AST-000..010`）**：毫秒级拦截静默 `except Exception: pass`、缺失 `timeout`、动态 `shell=True`、安全函数 Fail-Open `return True`、带鉴权 HTTP 3xx 重定向泄露、无 `autospec` 假 Mock、`NaN`/`bool` 阈值穿透、破坏 JSON 结构的 `json.dumps(...)[:N]` 切片及大文件行数棘轮。
+- **两级可执行怀疑论裁判（`exec_verifier`）**：确定性两级路由（静态初筛 → 零 `.git` 隔离沙箱）+ Probe-First 预算控制器 + 仅回环网络隔离（封堵外网、DNS、`AF_UNIX` 逃逸与软链越界）。
+- **反 Goodhart 统计评测引擎（`GO-EVAL-SPEC v1.0`）**：采样前 SHA-256 预注册锁、开赛前双极金丝雀闸门、空效应负对照（`N0`）、配对 2×2 McNemar + 分簇 Bootstrap 置信区间、成本敏感 Pareto 前沿（`0.5× / 1× / 3×`）与 4 层硬件/算子反作弊回执校验。
+- **人类架构否决台账（`veto_ledger`）与公开泄露门禁（`public_leak_guard`）**：将“人的主权”沉淀为可审计、零泄密、可蒸馏进 CI 规则的结构化资产。
+
+```bash
+git clone https://github.com/ycangel/GO-OS.git && cd GO-OS
+
+# 1. 零依赖扫描任意 Python 仓库（GO-AST-000..010 + 模块行数上限）
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-ast \
+  --repo-root packages/go_os_guard --max-file-lines 1500
+
+# 2. 运行 GO-EVAL-SPEC v1.0 配对 McNemar + 分簇 Bootstrap + Pareto 成本评估
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec \
+  --action compare \
+  --input-file packages/go_os_guard/examples/paired_eval_demo.json \
+  --mechanism-verdict VERIFIED --independence-verdict VERIFIED
+
+# 3. 运行公开仓零泄密 / 零密钥自检
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-leaks \
+  --repo-root packages/go_os_guard
+```
+
+### 来自真实工程的实证对照（含诚实淘汰的负样本）
+
+| 实战实验 / 生产门禁 | 实证结果 | 沉淀进 `go-os-guard` 的硬机制 |
+| --- | --- | --- |
+| **静态代码审阅 vs. 可执行沙箱探针裁判**（受控三臂盲评） | 清洁代码误报率从 **33.3% → 0.0%**；Probe-First + 脚本自修将单次成本压降 **-58%** | `exec_verifier.py`（两级路由 + `ProbeBudgetController` + 零 `.git` 沙箱） |
+| **用 `GO-AST-001` 扫描我们自己的 Agent 内核** | 毫秒级抓出 **17 处静默 `except Exception: pass`**（0 Token 消耗） | `ast_guard.py`（`GO-AST-000..010`）固化进 CI，不再靠 Prompt 喊口号 |
+| **微调审阅 LoRA vs. 裸基座模型** *(诚实淘汰)* | 微调 LoRA 误报率高达 **62.2%**，在 `0.5×/1×/3×` 成本权重下全面败给裸基座 | `eval_spec.py`（强制正对照、双极闸门、Pareto 成本核算与零丢弃分母） |
+| **多实例对抗 PR 互审** | 合并前实锤拦截 `NaN`/`bool` 穿透、`AF_UNIX` 逃逸、嵌套子包漏测等真实 P1 缺陷 | 全部固化为 `go-os-guard` 源码与 `-W error` 回归测试 |
+
+完整 CLI 与规则清单见 [`packages/go_os_guard/README.md`](packages/go_os_guard/README.md)。
 
 ---
 

@@ -1,13 +1,17 @@
 # GO OS — Reinvent Organizations
 
+[![CI](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.10+ · Zero Dependencies](https://img.shields.io/badge/go--os--guard-Python_3.10%2B_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
+
 > **Vision: Reinvent Organizations.**  
 > **Mission: Enable organizations to evolve themselves.**
 
-**Current release:** `v0.5.0` — **Foundation Release**
+**Current release:** `v0.5.0` — **Foundation Release** · **New Executable Toolkit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.6.0-alpha.1`)
 
-[中文](README.zh-CN.md) · [Documentation](docs/INDEX.md) · [Quick Start](docs/QUICK_START.md) · [Release Notes](docs/RELEASE_NOTES_v0.5.0.md)
+[中文](README.zh-CN.md) · [30s Quickstart (`go-os-guard`)](#try-the-executable-rsi-toolkit-in-30-seconds) · [Documentation](docs/INDEX.md) · [Quick Start](docs/QUICK_START.md) · [Release Notes](docs/RELEASE_NOTES_v0.5.0.md)
 
-**GO OS (Godel Organization Operating System)** is an open organizational intelligence operating system for building **self-evolving organizations**.
+**GO OS (Godel Organization Operating System)** is an open organizational intelligence operating system and executable verification toolkit for building **self-evolving organizations**, originated by **PIX Moving**.
 
 AI is making intelligence abundant. The next transformation is not simply putting copilots into old workflows. It is changing the organization itself: how it senses reality, forms beliefs, allocates authority, acts, learns, remembers, and safely rewrites its own structure.
 
@@ -20,6 +24,46 @@ Its answer is not “add more agents.” It is to build an organizational runtim
 **Human Sovereignty × Machine Agency × Reality as Final Arbiter**
 
 “Foundation Release” is a software release-stage name: it means an architectural baseline on which later releases can build. It does **not** assert the existence of a “GO Foundation” or any registered foundation or other legal entity.
+
+---
+
+## Try the executable RSI toolkit in 30 seconds
+
+Beyond constitutional specs and schemas, GO OS ships **[`packages/go_os_guard`](packages/go_os_guard/README.md)** — a **pure Python stdlib (zero third-party dependencies)** verification and guardrail kit distilled directly from production multi-agent engineering:
+
+- **Zero-Token AST CI Invariants (`GO-AST-000..010`)**: Catches silent `except Exception: pass`, missing timeouts, dynamic `shell=True`, fail-open security handlers, auth-header HTTP redirect leaks, un-specced `mock.patch`, `NaN`/`bool` numeric cap bypasses, naive `json.dumps(...)[:N]` slicing, and module line-ceiling ratchets.
+- **Executable Skeptical Verifier (`exec_verifier`)**: Deterministic Two-Tier Cascade (`Static Lens → Isolated Zero-.git Sandbox`) with Probe-First budget enforcement and loopback-only network confinement (`AF_UNIX`, DNS, and external IP blocked).
+- **Anti-Goodhart Statistical Eval Gate (`GO-EVAL-SPEC v1.0`)**: SHA-256 preregistration lock, Pre-Race Bipolar Canary Gate, Null Negative Control (`N0`), paired 2×2 McNemar + family-clustered Bootstrap CI, Pareto cost frontier (`0.5× / 1× / 3×`), and 4-layer `PhysicalOracleReceipt` validation.
+- **Human Architecture Veto Ledger (`veto_ledger`) & Public Release Leak Guard (`public_leak_guard`)**: Turns human taste vetoes into leak-scanned, distillable JSONL assets.
+
+```bash
+git clone https://github.com/ycangel/GO-OS.git && cd GO-OS
+
+# 1. Scan any Python codebase against GO-AST-000..010 + module line ceiling (0 dependencies)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-ast \
+  --repo-root packages/go_os_guard --max-file-lines 1500
+
+# 2. Run a GO-EVAL-SPEC v1.0 paired McNemar + clustered bootstrap + Pareto cost evaluation
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec \
+  --action compare \
+  --input-file packages/go_os_guard/examples/paired_eval_demo.json \
+  --mechanism-verdict VERIFIED --independence-verdict VERIFIED
+
+# 3. Run the fail-closed public release leak & secret guard
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-leaks \
+  --repo-root packages/go_os_guard
+```
+
+### Empirical reality check (including what we rejected)
+
+| Experiment / Production Gate | Verified Result | Lesson Codified Into `go-os-guard` |
+| --- | --- | --- |
+| **Static LLM code review vs. Executable Sandbox Verifier** (controlled blinded 3-arm benchmark) | Clean false positives dropped from **33.3% → 0.0%**; Probe-First + setup-error auto-repair cut live audit cost **-58%** | `exec_verifier.py` (`decide_audit_tier` + `ProbeBudgetController` + zero-`.git` sandbox) |
+| **Self-auditing our own multi-agent kernel with `GO-AST-001`** | Caught **17 silent `except Exception: pass` handlers** in milliseconds (0 LLM tokens) | `ast_guard.py` (`GO-AST-000..010`) enforced in CI, not prompts |
+| **Fine-tuned reviewer LoRA vs. raw base model** *(honestly rejected)* | Fine-tuned LoRA hit **62.2% FPR** and lost to an untuned base model on cost-adjusted utility (`0.5×/1×/3×`) | `eval_spec.py` (mandatory positive controls, Bipolar Gate, Pareto cost check, zero-drop denominator) |
+| **Multi-instance adversarial PR review** | Caught real fail-open `NaN`/`bool` confidence bypasses, `AF_UNIX` sandbox escapes, and nested-package test drops before merge | Hardened directly in `go-os-guard` with full `-W error` regression tests |
+
+See [`packages/go_os_guard/README.md`](packages/go_os_guard/README.md) for the complete CLI and rule reference.
 
 ---
 

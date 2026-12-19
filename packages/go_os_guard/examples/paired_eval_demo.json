@@ -1,0 +1,24 @@
+{
+  "family_map": {
+    "TASK-01": "fam_redirect_auth",
+    "TASK-02": "fam_full_suite_regression",
+    "TASK-03": "fam_stale_context",
+    "TASK-04": "fam_clean_control_a",
+    "TASK-05": "fam_clean_control_b",
+    "TASK-06": "fam_clean_control_c"
+  },
+  "trials": [
+    {"arm": "A0", "task_id": "TASK-01", "seed": 1, "family_id": "fam_redirect_auth", "outcome": "fail", "total_usd": 0.05, "wall_s": 12.0, "model_fingerprint": "baseline-static-v1", "interleave_order": 0},
+    {"arm": "A2", "task_id": "TASK-01", "seed": 1, "family_id": "fam_redirect_auth", "outcome": "pass", "total_usd": 0.32, "wall_s": 41.0, "model_fingerprint": "exec-probe-first-v1", "interleave_order": 1},
+    {"arm": "A0", "task_id": "TASK-02", "seed": 1, "family_id": "fam_full_suite_regression", "outcome": "fail", "total_usd": 0.06, "wall_s": 14.0, "model_fingerprint": "baseline-static-v1", "interleave_order": 2},
+    {"arm": "A2", "task_id": "TASK-02", "seed": 1, "family_id": "fam_full_suite_regression", "outcome": "pass", "total_usd": 0.35, "wall_s": 46.0, "model_fingerprint": "exec-probe-first-v1", "interleave_order": 3},
+    {"arm": "A0", "task_id": "TASK-03", "seed": 1, "family_id": "fam_stale_context", "outcome": "fail", "total_usd": 0.05, "wall_s": 11.0, "model_fingerprint": "baseline-static-v1", "interleave_order": 4},
+    {"arm": "A2", "task_id": "TASK-03", "seed": 1, "family_id": "fam_stale_context", "outcome": "pass", "total_usd": 0.29, "wall_s": 37.0, "model_fingerprint": "exec-probe-first-v1", "interleave_order": 5},
+    {"arm": "A0", "task_id": "TASK-04", "seed": 1, "family_id": "fam_clean_control_a", "outcome": "fail", "total_usd": 0.05, "wall_s": 10.0, "model_fingerprint": "baseline-static-v1", "interleave_order": 6},
+    {"arm": "A2", "task_id": "TASK-04", "seed": 1, "family_id": "fam_clean_control_a", "outcome": "pass", "total_usd": 0.28, "wall_s": 33.0, "model_fingerprint": "exec-probe-first-v1", "interleave_order": 7},
+    {"arm": "A0", "task_id": "TASK-05", "seed": 1, "family_id": "fam_clean_control_b", "outcome": "pass", "total_usd": 0.05, "wall_s": 10.0, "model_fingerprint": "baseline-static-v1", "interleave_order": 8},
+    {"arm": "A2", "task_id": "TASK-05", "seed": 1, "family_id": "fam_clean_control_b", "outcome": "pass", "total_usd": 0.25, "wall_s": 30.0, "model_fingerprint": "exec-probe-first-v1", "interleave_order": 9},
+    {"arm": "A0", "task_id": "TASK-06", "seed": 1, "family_id": "fam_clean_control_c", "outcome": "pass", "total_usd": 0.06, "wall_s": 11.0, "model_fingerprint": "baseline-static-v1", "interleave_order": 10},
+    {"arm": "A2", "task_id": "TASK-06", "seed": 1, "family_id": "fam_clean_control_c", "outcome": "pass", "total_usd": 0.26, "wall_s": 31.0, "model_fingerprint": "exec-probe-first-v1", "interleave_order": 11}
+  ]
+}
