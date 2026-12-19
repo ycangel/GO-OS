@@ -24,6 +24,7 @@ from go_os_guard.eval_spec import (
     validate_physical_oracle_receipt,
 )
 from go_os_guard.exec_verifier import decide_audit_tier
+from go_os_guard.physical_oracle import audit_source_file_anticheat, run_physical_oracle_verification
 from go_os_guard.public_leak_guard import scan_repository
 from go_os_guard.veto_ledger import mark_veto_distilled, record_human_veto, summarize_veto_ledger
 
@@ -182,6 +183,58 @@ def cmd_veto_ledger(args: argparse.Namespace) -> int:
     return 0 if out["ok"] else 2
 
 
+def cmd_physical_audit(args: argparse.Namespace) -> int:
+    if args.demo:
+        cand_src = (
+            "from operator import mul\n"
+            "def fast_dot(xs, ys):\n"
+            "    return sum(map(mul, xs, ys))\n"
+        )
+
+        def ref_dot(xs: list[float], ys: list[float]) -> float:
+            total = 0.0
+            for i in range(len(xs)):
+                total += xs[i] * ys[i]
+            return total
+
+        from operator import mul
+
+        def cand_dot(xs: list[float], ys: list[float]) -> float:
+            return float(sum(map(mul, xs, ys)))
+
+        hidden = {
+            "odd_shape_31": ([0.1 * i for i in range(31)], [(-1) ** i * 0.25 for i in range(31)]),
+            "near_zero_eps": ([1e-7 * (i + 1) for i in range(17)], [1e-7 * (17 - i) for i in range(17)]),
+            "heavy_magnitude": ([1e3 * ((i % 7) - 3) for i in range(29)], [0.5 * (i % 5) for i in range(29)]),
+        }
+        w_a = ([0.123 * ((i % 97) - 48) for i in range(1500)], [0.456 * ((i % 89) - 44) for i in range(1500)])
+        w_b = ([0.321 * ((i % 61) - 30) for i in range(2047)], [0.654 * ((i % 53) - 26) for i in range(2047)])
+        receipt = run_physical_oracle_verification(
+            candidate_source=cand_src,
+            ref_fn=ref_dot,
+            cand_fn=cand_dot,
+            hidden_cases=hidden,
+            workloads={"odd_1500": w_a, "odd_2047": w_b},
+            device_id="cpu-demo-local",
+            baseline_label="python-loop-demo",
+            atol=1e-6,
+            null_ci_bounds=(0.90, 1.10) if args.relaxed_demo_ci else (0.97, 1.03),
+            warmup_rounds=3,
+            null_rounds=11,
+            ab_rounds=15,
+            seed=2026,
+        )
+        print(json.dumps(receipt, ensure_ascii=False, indent=2))
+        return 0 if receipt["valid"] else 2
+
+    if not str(args.source_file or "").strip():
+        print(json.dumps({"clean": False, "error": "MISSING_REQUIRED_FLAG:--source-file or --demo"}, ensure_ascii=False, indent=2))
+        return 2
+    res = audit_source_file_anticheat(Path(args.source_file))
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0 if res["clean"] else 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="go-os-guard",
@@ -239,6 +292,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_vl.add_argument("--notes", default="")
     p_vl.add_argument("--forbid-term", action="append", default=[])
     p_vl.set_defaults(func=cmd_veto_ledger)
+
+    p_po = sub.add_parser(
+        "physical-audit",
+        help="4-Layer Anti-Cheat Physical Benchmark Verifier (Layer-1 source audit or end-to-end --demo)",
+    )
+    p_po.add_argument("--source-file", default="")
+    p_po.add_argument("--demo", action="store_true")
+    p_po.add_argument("--relaxed-demo-ci", action="store_true", help="Widen N0 CI to [0.90, 1.10] for noisy shared CI CPUs")
+    p_po.set_defaults(func=cmd_physical_audit)
 
     return ap
 

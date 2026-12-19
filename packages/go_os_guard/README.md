@@ -30,6 +30,9 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec \
 # 4. Route a PR change through the Two-Tier Cascade (`TIER1_STATIC_LENS` vs `TIER2_EXEC_SANDBOX`)
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard audit-tier \
   --risk medium --tier1-verdict ADMIT_APPROVE --tier1-confidence 0.72
+
+# 5. Run the 4-Layer Anti-Cheat Physical Benchmark Verifier demo (AST + Hidden Dist + Interleaved A/B + N0)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo --relaxed-demo-ci
 ```
 
 Or install locally as a CLI (`go-os-guard`):
@@ -74,8 +77,15 @@ Implements `GO-EVAL-SPEC v1.0`:
 - Null Negative Control (`A2 == A0` CI drift valve);
 - Zero-Drop denominator (`pass + fail + abstain + exception`), symmetric infra-contamination valve (`> 5%`), paired 2x2 McNemar + family-clustered Bootstrap 95% CI, cost-sensitivity Pareto frontier (`0.5x / 1x / 3x`), and 4-layer `PhysicalOracleReceipt` validator.
 
-### 4. Human Architecture Veto Ledger (`go_os_guard.veto_ledger`)
+### 4. 4-Layer Anti-Cheat Physical Benchmark Verifier (`go_os_guard.physical_oracle`)
+Born from catching and downgrading an inflated **`3.61× → 2.00×`** hardware speedup claim via independent blind cross-device verification. Device-agnostic pure Python stdlib (CPU out of the box; plugs into `torch.cuda.Event` on an isolated verification GPU via a 5-line `timer_fn`):
+- **Layer 1 (`audit_candidate_source_anticheat`)**: Fail-closed AST scan blocking timing/IO/FFI/memoization imports (`ctypes`, `lru_cache`, `time`, `os`, `subprocess`), `global`/`nonlocal` caching state, `eval`/`exec`/`getattr`, and sync hook tampering (`Event`, `synchronize`).
+- **Layer 2 (`verify_hidden_distributions`)**: Multi-distribution numerical verification (odd shapes, near-zero, heavy-tail, high-magnitude) rejecting `bool`/`NaN`/`Inf` and `err > atol`.
+- **Layer 3 (`run_interleaved_ab_benchmark`)**: Warmup + **Null Negative Control `N0`** (`ref` vs `ref` interleaved, 95% CI strictly inside `[0.97, 1.03]`, else `PAUSED_NEGATIVE_CONTROL`) + per-round randomized A/B interleaving with paired bootstrap 95% CI and geometric-mean speedup.
+- **Layer 4 (`run_physical_oracle_verification`)**: SHA-256 candidate digest + signed `go_os.physical_oracle_receipt.v1` cross-validated by `eval_spec.validate_physical_oracle_receipt`.
+
+### 5. Human Architecture Veto Ledger (`go_os_guard.veto_ledger`)
 Turns *Human Sovereignty* into structured, leak-scanned JSONL data (`record_human_veto`, `mark_veto_distilled`, `summarize_veto_ledger`) tracking what bad proposals humans rejected, why, and which ones have been distilled into deterministic CI rules.
 
-### 5. Public Release Leak Guard (`go_os_guard.public_leak_guard`)
+### 6. Public Release Leak Guard (`go_os_guard.public_leak_guard`)
 Fail-closed scanner blocking personal home paths, API tokens, private key headers, real IPv4 addresses, non-example emails, and caller-specified forbidden terms (`--forbid-term` / `--forbid-file`).

@@ -34,7 +34,7 @@ GO OS 从一个根本问题出发：
 
 - **0-Token 确定性 Python AST 门禁（`GO-AST-000..010`）**：毫秒级拦截静默 `except Exception: pass`、缺失 `timeout`、动态 `shell=True`、安全函数 Fail-Open `return True`、带鉴权 HTTP 3xx 重定向泄露、无 `autospec` 假 Mock、`NaN`/`bool` 阈值穿透、破坏 JSON 结构的 `json.dumps(...)[:N]` 切片及大文件行数棘轮。
 - **两级可执行怀疑论裁判（`exec_verifier`）**：确定性两级路由（静态初筛 → 零 `.git` 隔离沙箱）+ Probe-First 预算控制器 + 仅回环网络隔离（封堵外网、DNS、`AF_UNIX` 逃逸与软链越界）。
-- **反 Goodhart 统计评测引擎（`GO-EVAL-SPEC v1.0`）**：采样前 SHA-256 预注册锁、开赛前双极金丝雀闸门、空效应负对照（`N0`）、配对 2×2 McNemar + 分簇 Bootstrap 置信区间、成本敏感 Pareto 前沿（`0.5× / 1× / 3×`）与 4 层硬件/算子反作弊回执校验。
+- **反 Goodhart 统计评测与 4 层防作弊物理评测器（`GO-EVAL-SPEC v1.0` + `physical_oracle`）**：采样前 SHA-256 预注册锁、开赛前双极金丝雀闸门、候选源码 AST 防作弊扫描、隐藏分布数值容差校验、逐轮随机交错 A/B 计时 + 空效应负对照（`N0 ∈ [0.97, 1.03]`）、配对 2×2 McNemar + 分簇 Bootstrap 与成本敏感 Pareto 前沿（`0.5× / 1× / 3×`）。
 - **人类架构否决台账（`veto_ledger`）与公开泄露门禁（`public_leak_guard`）**：将“人的主权”沉淀为可审计、零泄密、可蒸馏进 CI 规则的结构化资产。
 
 ```bash
@@ -50,16 +50,16 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec \
   --input-file packages/go_os_guard/examples/paired_eval_demo.json \
   --mechanism-verdict VERIFIED --independence-verdict VERIFIED
 
-# 3. 运行公开仓零泄密 / 零密钥自检
-PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-leaks \
-  --repo-root packages/go_os_guard
+# 3. 运行 4 层防作弊物理评测器演示（AST 防作弊 + 隐藏分布 + 随机交错 A/B + N0 负对照）
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo --relaxed-demo-ci
 ```
 
-### 来自真实工程的实证对照（含诚实淘汰的负样本）
+### 来自真实工程的实证对照（含诚实淘汰与自我修正记录）
 
 | 实战实验 / 生产门禁 | 实证结果 | 沉淀进 `go-os-guard` 的硬机制 |
 | --- | --- | --- |
 | **静态代码审阅 vs. 可执行沙箱探针裁判**（受控三臂盲评） | 清洁代码误报率从 **33.3% → 0.0%**；Probe-First + 脚本自修将单次成本压降 **-58%** | `exec_verifier.py`（两级路由 + `ProbeBudgetController` + 零 `.git` 沙箱） |
+| **4 层异卡独立盲测防作弊物理评测** *(主动自我修正虚高指标)* | 经独立设备重测、逐轮随机交错计时与 `N0 ∈ [0.97, 1.03]` 负对照，**主动将早期虚高的 `3.61×` 加速比自我修正为 `2.00×`** | `physical_oracle.py`（AST 防作弊 + 隐藏分布 + 随机交错 A/B + 负对照 `N0` 签名回执） |
 | **用 `GO-AST-001` 扫描我们自己的 Agent 内核** | 毫秒级抓出 **17 处静默 `except Exception: pass`**（0 Token 消耗） | `ast_guard.py`（`GO-AST-000..010`）固化进 CI，不再靠 Prompt 喊口号 |
 | **微调审阅 LoRA vs. 裸基座模型** *(诚实淘汰)* | 微调 LoRA 误报率高达 **62.2%**，在 `0.5×/1×/3×` 成本权重下全面败给裸基座 | `eval_spec.py`（强制正对照、双极闸门、Pareto 成本核算与零丢弃分母） |
 | **多实例对抗 PR 互审** | 合并前实锤拦截 `NaN`/`bool` 穿透、`AF_UNIX` 逃逸、嵌套子包漏测等真实 P1 缺陷 | 全部固化为 `go-os-guard` 源码与 `-W error` 回归测试 |

@@ -24,6 +24,12 @@ from go_os_guard.exec_verifier import (
     export_zero_git_snapshot,
     run_executable_verifier,
 )
+from go_os_guard.physical_oracle import (
+    audit_candidate_source_anticheat,
+    audit_source_file_anticheat,
+    run_physical_oracle_verification,
+    verify_hidden_distributions,
+)
 from go_os_guard.public_leak_guard import scan_repository, scan_text
 from go_os_guard.veto_ledger import mark_veto_distilled, record_human_veto, summarize_veto_ledger
 
@@ -363,6 +369,84 @@ def good_mock():
                 0,
             )
             self.assertEqual(cli_main(["veto-ledger", "--ledger-file", str(lp), "--action", "summary"]), 0)
+
+    def test_05_physical_oracle_4layer_anticheat_and_null_control(self) -> None:
+        # Layer 1: AST anti-cheat blocks timing hooks, memoization, global state, FFI, and dynamic exec.
+        cheating_snippets = [
+            "import ctypes\ndef f(x): return x\n",
+            "from functools import lru_cache\n@lru_cache\ndef f(x): return x\n",
+            "CACHE = {}\ndef f(x):\n    global CACHE\n    return x\n",
+            "def f(x):\n    torch.cuda.synchronize()\n    return x\n",
+            "def f(x):\n    return eval('x')\n",
+            "def broken(:\n    pass\n",
+        ]
+        for bad in cheating_snippets:
+            res = audit_candidate_source_anticheat(bad)
+            self.assertFalse(res["clean"], f"Expected anti-cheat failure on:\n{bad}")
+
+        clean_cand = "def fast_scale(xs):\n    return [v * 2.0 for v in xs]\n"
+        self.assertTrue(audit_candidate_source_anticheat(clean_cand)["clean"])
+
+        # Layer 2: Hidden distribution check rejects NaN, bool, shape mismatch, and tolerance violations.
+        hidden = {"odd_5": ([1.0, -2.5, 0.0, 1e-6, 1e3],)}
+        ref_fn = lambda xs: [v * 2.0 for v in xs]
+        self.assertTrue(verify_hidden_distributions(ref_fn, lambda xs: [v * 2.0 for v in xs], hidden, atol=1e-6)["passed"])
+        self.assertFalse(verify_hidden_distributions(ref_fn, lambda xs: [float("nan")] * len(xs), hidden, atol=1e-6)["passed"])
+        self.assertFalse(verify_hidden_distributions(ref_fn, lambda xs: [True] * len(xs), hidden, atol=1e-6)["passed"])
+        self.assertFalse(verify_hidden_distributions(ref_fn, lambda xs: [v * 2.0 + 0.05 for v in xs], hidden, atol=1e-4)["passed"])
+
+        # Layer 3 + 4 (Deterministic clean clock -> strict [0.97, 1.03] N0 passes & receipt ADMITTED).
+        def clean_timer(fn, args) -> float:
+            return 10.0 if fn is ref_fn else 5.0
+
+        ok_receipt = run_physical_oracle_verification(
+            candidate_source=clean_cand,
+            ref_fn=ref_fn,
+            cand_fn=lambda xs: [v * 2.0 for v in xs],
+            hidden_cases=hidden,
+            workloads={"odd_5": ([1.0, 2.0, 3.0, 4.0, 5.0],)},
+            device_id="isolated-device-1",
+            baseline_label="compiled-ref",
+            timer_fn=clean_timer,
+            seed=7,
+        )
+        self.assertTrue(ok_receipt["valid"], ok_receipt)
+        self.assertEqual(ok_receipt["verdict"], "PHYSICAL_ORACLE_ADMITTED")
+        self.assertAlmostEqual(ok_receipt["geomean_speedup"], 2.0, places=4)
+
+        # Layer 3 Negative Control N0 drift (noisy / throttled clock -> PAUSED_NEGATIVE_CONTROL -> REJECTED).
+        call_n = {"i": 0}
+
+        def drifted_timer(fn, args) -> float:
+            call_n["i"] += 1
+            if fn is ref_fn:
+                # Alternating drift produces ref/ref ratio = 1.25 -> must fail N0 in [0.97, 1.03].
+                return 12.5 if (call_n["i"] % 2 == 1) else 10.0
+            return 5.0
+
+        drift_receipt = run_physical_oracle_verification(
+            candidate_source=clean_cand,
+            ref_fn=ref_fn,
+            cand_fn=lambda xs: [v * 2.0 for v in xs],
+            hidden_cases=hidden,
+            workloads={"odd_5": ([1.0, 2.0, 3.0, 4.0, 5.0],)},
+            timer_fn=drifted_timer,
+            seed=7,
+        )
+        self.assertFalse(drift_receipt["valid"])
+        self.assertEqual(drift_receipt["verdict"], "PHYSICAL_ORACLE_REJECTED")
+        self.assertIn("NULL_CONTROL_CI_DRIFT", drift_receipt["errors"])
+
+        # CLI physical-audit (--source-file clean vs cheat, plus live CPU --demo).
+        with tempfile.TemporaryDirectory() as td:
+            good_f = Path(td) / "good.py"
+            bad_f = Path(td) / "cheat.py"
+            good_f.write_text(clean_cand, encoding="utf-8")
+            bad_f.write_text("import time\ndef f(x): return time.perf_counter()\n", encoding="utf-8")
+            self.assertTrue(audit_source_file_anticheat(good_f)["clean"])
+            self.assertEqual(cli_main(["physical-audit", "--source-file", str(good_f)]), 0)
+            self.assertEqual(cli_main(["physical-audit", "--source-file", str(bad_f)]), 2)
+        self.assertEqual(cli_main(["physical-audit", "--demo", "--relaxed-demo-ci"]), 0)
 
 
 if __name__ == "__main__":
