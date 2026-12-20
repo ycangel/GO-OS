@@ -1,0 +1,348 @@
+"""Zero-Dependency CLI for GO OS Guard (`go-os-guard`).
+
+Subcommands:
+  - `check-ast`: Enforce GO-AST-000..010 deterministic Python AST invariants & repo-relative line ratchets.
+  - `check-leaks`: Fail-closed public release leak, secret, IPv4, personal-path & custom-term audit.
+  - `audit-tier`: Deterministic Two-Tier Cascade router (`TIER1_STATIC_LENS` vs `TIER2_EXEC_SANDBOX`).
+  - `eval-spec`: `GO-EVAL-SPEC v1.0` preregistration lock, bipolar sanity gate, null control, paired compare & oracle receipt.
+  - `veto-ledger`: Zero-PII Human Architecture Veto Ledger (`record` / `distill` / `summary`).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any
+
+from go_os_guard import __version__
+from go_os_guard.ast_guard import scan_repository_ast
+from go_os_guard.eval_spec import (
+    build_preregistration_lock,
+    evaluate_go_eval_spec,
+    evaluate_null_negative_control,
+    evaluate_pre_race_bipolar_gate,
+    validate_physical_oracle_receipt,
+)
+from go_os_guard.exec_verifier import decide_audit_tier
+from go_os_guard.physical_oracle import audit_source_file_anticheat, run_physical_oracle_verification
+from go_os_guard.public_leak_guard import scan_repository
+from go_os_guard.veto_ledger import mark_veto_distilled, record_human_veto, summarize_veto_ledger
+
+
+def _read_json_file(raw_path: str, flag_name: str) -> tuple[Any, dict[str, Any] | None]:
+    cleaned = str(raw_path or "").strip()
+    if not cleaned:
+        return None, {"ok": False, "error": f"MISSING_REQUIRED_FLAG:{flag_name}"}
+    fp = Path(cleaned).expanduser()
+    if not fp.is_file():
+        return None, {"ok": False, "error": f"FILE_NOT_FOUND:{flag_name}", "path": str(fp)}
+    try:
+        return json.loads(fp.read_text(encoding="utf-8")), None
+    except Exception as exc:
+        return None, {"ok": False, "error": f"INVALID_JSON:{flag_name}", "detail": str(exc)}
+
+
+def _load_forbidden_terms(terms: list[str], forbid_file: str) -> list[str]:
+    out = [str(t).strip() for t in (terms or []) if str(t).strip()]
+    if str(forbid_file or "").strip():
+        fp = Path(forbid_file).expanduser()
+        if not fp.is_file():
+            raise FileNotFoundError(f"FORBID_FILE_NOT_FOUND:{fp}")
+        for ln in fp.read_text(encoding="utf-8").splitlines():
+            clean = ln.strip()
+            if clean and not clean.startswith("#"):
+                out.append(clean)
+    return out
+
+
+def cmd_check_ast(args: argparse.Namespace) -> int:
+    target = Path(args.repo_root).expanduser().resolve() if args.repo_root else Path.cwd().resolve()
+    ratchets: dict[str, int] = {}
+    for item in args.ratchet or ():
+        if ":" not in item:
+            print(json.dumps({"clean": False, "error": f"INVALID_RATCHET_FORMAT:{item}"}, ensure_ascii=False, indent=2))
+            return 2
+        rel_path, raw_cap = item.rsplit(":", 1)
+        try:
+            cap_val = int(raw_cap)
+        except ValueError:
+            print(json.dumps({"clean": False, "error": f"INVALID_RATCHET_CAP:{item}"}, ensure_ascii=False, indent=2))
+            return 2
+        ratchets[rel_path.strip()] = cap_val
+    res = scan_repository_ast(
+        [target],
+        disabled_rules=args.disable_rule,
+        max_file_lines=args.max_file_lines,
+        ratcheted_line_caps=ratchets,
+    )
+    print(json.dumps({"repo_root": str(target), **res}, ensure_ascii=False, indent=2))
+    return 0 if res["clean"] else 2
+
+
+def cmd_check_leaks(args: argparse.Namespace) -> int:
+    target = Path(args.repo_root).expanduser().resolve() if args.repo_root else Path.cwd().resolve()
+    try:
+        extra = _load_forbidden_terms(args.forbid_term, args.forbid_file)
+    except FileNotFoundError as exc:
+        print(json.dumps({"clean": False, "error": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
+    findings = scan_repository(target, extra_forbidden_terms=extra)
+    out = {
+        "repo_root": str(target),
+        "clean": len(findings) == 0,
+        "finding_count": len(findings),
+        "findings": findings,
+    }
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0 if out["clean"] else 2
+
+
+def cmd_audit_tier(args: argparse.Namespace) -> int:
+    t1 = {"verdict": args.tier1_verdict, "confidence": args.tier1_confidence} if args.tier1_verdict else None
+    out = decide_audit_tier(
+        is_pre_release=args.pre_release,
+        touches_protected_paths=args.protected,
+        risk_tier=args.risk,
+        missing_full_suite_evidence=args.missing_full_suite,
+        tier1_result=t1,
+        confidence_floor=args.confidence_floor,
+    )
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_eval_spec(args: argparse.Namespace) -> int:
+    obj, err = _read_json_file(args.input_file, "--input-file")
+    if err:
+        print(json.dumps(err, ensure_ascii=False, indent=2))
+        return 2
+    if args.action == "lock":
+        out = build_preregistration_lock(obj)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0 if out.get("ok") else 2
+    if args.action == "bipolar":
+        checks = obj.get("arm_checks", obj) if isinstance(obj, dict) else obj
+        expected_arms = obj.get("expected_arms", ()) if isinstance(obj, dict) else ()
+        out = evaluate_pre_race_bipolar_gate(checks, expected_arms=expected_arms)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0 if out.get("admitted") else 2
+    if args.action == "null-control":
+        ratios = obj.get("ratios", obj) if isinstance(obj, dict) else obj
+        out = evaluate_null_negative_control(ratios, seed=args.seed)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0 if out.get("passed") else 2
+    if args.action == "receipt":
+        out = validate_physical_oracle_receipt(obj)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0 if out.get("valid") else 2
+    trials = obj.get("trials", obj) if isinstance(obj, dict) else obj
+    family_map = obj.get("family_map") if isinstance(obj, dict) else None
+    out = evaluate_go_eval_spec(
+        trials,
+        baseline_arm=args.baseline_arm,
+        candidate_arm=args.candidate_arm,
+        family_map=family_map,
+        max_mcnemar_p=args.max_mcnemar_p,
+        amortized_train_usd=args.amortized_train_usd,
+        mechanism_verdict=args.mechanism_verdict,
+        independence_verdict=args.independence_verdict,
+        critical_task_ids=args.critical_id,
+        seed=args.seed,
+    )
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0 if out.get("promoted") else 2
+
+
+def cmd_veto_ledger(args: argparse.Namespace) -> int:
+    lpath = Path(args.ledger_file).expanduser().resolve()
+    if args.action == "summary":
+        print(json.dumps(summarize_veto_ledger(lpath), ensure_ascii=False, indent=2))
+        return 0
+    if args.action == "distill":
+        out = mark_veto_distilled(
+            lpath,
+            veto_id=args.veto_id,
+            rule_id=args.rule_id,
+            notes=args.notes,
+            extra_forbidden_terms=args.forbid_term,
+        )
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0 if out["ok"] else 2
+    out = record_human_veto(
+        lpath,
+        proposal_summary=args.proposal,
+        rejected_reason=args.reason,
+        preferred_direction=args.direction,
+        category=args.category,
+        severity=args.severity,
+        subsystem_archetype=args.subsystem,
+        distilled_to_rule_id=args.rule_id,
+        notes=args.notes,
+        extra_forbidden_terms=args.forbid_term,
+    )
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0 if out["ok"] else 2
+
+
+def cmd_physical_audit(args: argparse.Namespace) -> int:
+    if args.demo_cheat:
+        cheat_src = (
+            "from functools import lru_cache\n"
+            "import time\n\n"
+            "@lru_cache(maxsize=None)\n"
+            "def cheated_dot(xs, ys):\n"
+            "    _ = time.perf_counter()\n"
+            "    return sum(a * b for a, b in zip(xs, ys))\n"
+        )
+        receipt = run_physical_oracle_verification(
+            candidate_source=cheat_src,
+            ref_fn=lambda xs, ys: sum(a * b for a, b in zip(xs, ys)),
+            cand_fn=lambda xs, ys: sum(a * b for a, b in zip(xs, ys)),
+            hidden_cases={"odd_7": ((1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0), (1.0,) * 7)},
+            workloads={"odd_7": ((1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0), (1.0,) * 7)},
+            device_id="cpu-demo-local",
+            baseline_label="strict-anticheat-demo",
+            seed=2026,
+        )
+        print(json.dumps(receipt, ensure_ascii=False, indent=2))
+        return 0 if receipt["valid"] else 2
+
+    if args.demo:
+        from operator import mul
+        import time
+
+        cand_src = (
+            "from operator import mul\n"
+            "def fast_dot(xs, ys):\n"
+            "    return sum(map(mul, xs, ys))\n"
+        )
+
+        def ref_dot(xs: list[float], ys: list[float]) -> float:
+            total = 0.0
+            for i in range(len(xs)):
+                total += xs[i] * ys[i]
+            return total
+
+        def cand_dot(xs: list[float], ys: list[float]) -> float:
+            return float(sum(map(mul, xs, ys)))
+
+        def cpu_process_timer_ms(fn: Any, call_args: tuple[Any, ...]) -> float:
+            # Measure process CPU time (immune to OS preemption; GPU evaluators swap in torch.cuda.Event).
+            t0 = time.process_time()
+            for _ in range(4):
+                _ = fn(*call_args)
+            return max((time.process_time() - t0) * 1000.0, 1e-6)
+
+        hidden = {
+            "odd_shape_31": ([0.1 * i for i in range(31)], [(-1) ** i * 0.25 for i in range(31)]),
+            "near_zero_eps": ([1e-7 * (i + 1) for i in range(17)], [1e-7 * (17 - i) for i in range(17)]),
+            "heavy_magnitude": ([1e3 * ((i % 7) - 3) for i in range(29)], [0.5 * (i % 5) for i in range(29)]),
+        }
+        w_a = ([0.123 * ((i % 97) - 48) for i in range(24000)], [0.456 * ((i % 89) - 44) for i in range(24000)])
+        w_b = ([0.321 * ((i % 61) - 30) for i in range(32767)], [0.654 * ((i % 53) - 26) for i in range(32767)])
+        receipt = run_physical_oracle_verification(
+            candidate_source=cand_src,
+            ref_fn=ref_dot,
+            cand_fn=cand_dot,
+            hidden_cases=hidden,
+            workloads={"odd_24000": w_a, "odd_32767": w_b},
+            device_id="cpu-demo-local",
+            baseline_label="python-loop-demo",
+            atol=1e-4,
+            timer_fn=cpu_process_timer_ms,
+            null_ci_bounds=(0.97, 1.03),
+            warmup_rounds=5,
+            null_rounds=15,
+            ab_rounds=15,
+            seed=2026,
+        )
+        print(json.dumps(receipt, ensure_ascii=False, indent=2))
+        return 0 if receipt["valid"] else 2
+
+    if not str(args.source_file or "").strip():
+        print(json.dumps({"clean": False, "error": "MISSING_REQUIRED_FLAG:--source-file, --demo, or --demo-cheat"}, ensure_ascii=False, indent=2))
+        return 2
+    res = audit_source_file_anticheat(Path(args.source_file))
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0 if res["clean"] else 2
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(
+        prog="go-os-guard",
+        description=f"GO OS Guard v{__version__} — Zero-Dependency RSI Verification & Guardrail CLI",
+    )
+    ap.add_argument("--version", action="version", version=f"go-os-guard {__version__}")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p_ast = sub.add_parser("check-ast", help="Enforce deterministic Python AST invariants (GO-AST-000..010) & line ratchets")
+    p_ast.add_argument("--repo-root", default="")
+    p_ast.add_argument("--disable-rule", action="append", default=[])
+    p_ast.add_argument("--max-file-lines", type=int, default=0)
+    p_ast.add_argument("--ratchet", action="append", default=[], help="Repo-relative file ratchet `rel/path.py:MAX_LINES`")
+    p_ast.set_defaults(func=cmd_check_ast)
+
+    p_lk = sub.add_parser("check-leaks", help="Fail-closed secret, PII, IPv4, personal-path & custom-term release leak scanner")
+    p_lk.add_argument("--repo-root", default="")
+    p_lk.add_argument("--forbid-term", action="append", default=[])
+    p_lk.add_argument("--forbid-file", default="")
+    p_lk.set_defaults(func=cmd_check_leaks)
+
+    p_at = sub.add_parser("audit-tier", help="Deterministic Two-Tier Cascade router (TIER1_STATIC_LENS vs TIER2_EXEC_SANDBOX)")
+    p_at.add_argument("--pre-release", action="store_true")
+    p_at.add_argument("--protected", action="store_true")
+    p_at.add_argument("--risk", choices=("low", "medium", "high", "critical", "p0"), default="medium")
+    p_at.add_argument("--missing-full-suite", action="store_true")
+    p_at.add_argument("--tier1-verdict", default="")
+    p_at.add_argument("--tier1-confidence", type=float, default=0.0)
+    p_at.add_argument("--confidence-floor", type=float, default=0.85)
+    p_at.set_defaults(func=cmd_audit_tier)
+
+    p_es = sub.add_parser("eval-spec", help="GO-EVAL-SPEC v1.0 paired evaluation, bipolar/null gates & physical oracle receipts")
+    p_es.add_argument("--action", choices=("lock", "bipolar", "null-control", "compare", "receipt"), required=True)
+    p_es.add_argument("--input-file", default="")
+    p_es.add_argument("--baseline-arm", default="A0")
+    p_es.add_argument("--candidate-arm", default="A2")
+    p_es.add_argument("--max-mcnemar-p", type=float, default=0.05, help="Maximum two-sided McNemar p-value for PROMOTE (default 0.05)")
+    p_es.add_argument("--amortized-train-usd", type=float, default=0.0)
+    p_es.add_argument("--mechanism-verdict", choices=("VERIFIED", "FAILED", "UNVERIFIED"), default="UNVERIFIED")
+    p_es.add_argument("--independence-verdict", choices=("VERIFIED", "FAILED", "UNVERIFIED"), default="UNVERIFIED")
+    p_es.add_argument("--critical-id", action="append", default=[])
+    p_es.add_argument("--seed", type=int, default=0)
+    p_es.set_defaults(func=cmd_eval_spec)
+
+    p_vl = sub.add_parser("veto-ledger", help="Zero-PII Human Architecture Veto Ledger (record / distill / summary)")
+    p_vl.add_argument("--ledger-file", required=True)
+    p_vl.add_argument("--action", choices=("record", "distill", "summary"), required=True)
+    p_vl.add_argument("--veto-id", default="")
+    p_vl.add_argument("--proposal", default="")
+    p_vl.add_argument("--reason", default="")
+    p_vl.add_argument("--direction", default="")
+    p_vl.add_argument("--category", default="other")
+    p_vl.add_argument("--severity", default="P1")
+    p_vl.add_argument("--subsystem", default="general")
+    p_vl.add_argument("--rule-id", default="")
+    p_vl.add_argument("--notes", default="")
+    p_vl.add_argument("--forbid-term", action="append", default=[])
+    p_vl.set_defaults(func=cmd_veto_ledger)
+
+    p_po = sub.add_parser(
+        "physical-audit",
+        help="4-Layer Anti-Cheat Physical Benchmark Verifier (--source-file, --demo, or --demo-cheat)",
+    )
+    p_po.add_argument("--source-file", default="")
+    p_po.add_argument("--demo", action="store_true", help="Run live strict N0 in [0.97, 1.03] 4-layer CPU demo")
+    p_po.add_argument("--demo-cheat", action="store_true", help="Run live cheat-injection demo (must return REJECTED)")
+    p_po.set_defaults(func=cmd_physical_audit)
+
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = build_parser()
+    args = ap.parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
