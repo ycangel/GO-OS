@@ -4,6 +4,8 @@
 
 Part of [GO OS](../../README.md), originated by **PIX Moving**.
 
+> **Role in Continuous Cognition (`CI → CD → CC`)**: `go-os-guard` is the executable **Cognition Ledger** (`veto_ledger.py`, capturing human **Cognitive Sparks**) and **Cognitive Reflex** layer (`ast_guard.py`, `eval_spec.py`, `physical_oracle.py`, `exec_verifier.py`) of an organization's **Cognitive Twin** — turning verified human vetoes and open-source **Cognitive Crystals** into deterministic, zero-drift CI guardrails.
+
 Prompt-only rules bloat agent context and still fail silently under real coding agents. `go-os-guard` compiles recurring AI-engineering failure modes into **deterministic, fail-closed CI gates and anti-cheat statistical evaluators** that run in milliseconds on any Python repository.
 
 ---

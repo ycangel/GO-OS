@@ -11,7 +11,7 @@
 
 **GO OS (Godel Organization Operating System)** is an open **verification harness, anti-cheat evaluation kit, and constitutional operating system** for AI-native engineering teams.
 
-Most multi-agent stacks focus on orchestration and prompting; GO OS focuses on the harder half that actually determines whether autonomous agents ship reliable software or silently rot your codebase: **deterministic CI guardrails, anti-Goodhart statistical gates, 4-layer anti-cheat physical verification, and structured human veto governance**.
+Most multi-agent stacks focus on orchestration and prompting; GO OS focuses on the harder half that actually determines whether autonomous agents ship reliable software or silently rot your codebase: **deterministic CI guardrails, anti-Goodhart statistical gates, 4-layer anti-cheat physical verification, and a self-evolving Cognitive Twin (`CI → CD → CC: Continuous Cognition`)**.
 
 ---
 
@@ -51,8 +51,21 @@ pipx install ./packages/go_os_guard
 - **Deterministic Python AST CI Gate (`GO-AST-000..010`, Production-Ready)**: Zero-token CI gate blocking silent `except Exception: pass`, missing `timeout=`, dynamic `shell=True` (positional & `args=`), fail-open security `return True`, inline/variable auth-header 3xx redirect leaks, un-specced `mock.patch`, `NaN`/`bool` numeric cap bypasses, naive `json.dumps(...)[:N]` slicing, symlink escapes, and module line-ceiling ratchets.
 - **Anti-Goodhart Statistical Eval Engine (`GO-EVAL-SPEC v1.0`, Production-Ready)**: SHA-256 preregistration lock, Pre-Race Bipolar Canary Gate, Null Negative Control (`N0 ∈ [0.97, 1.03]`), zero-drop denominator, paired 2×2 McNemar (`p <= 0.05` enforced by default on CLI), family-clustered Bootstrap 95% CI, and cost-sensitivity Pareto frontier (`0.5× / 1× / 3×`).
 - **4-Layer Anti-Cheat Physical Benchmark Verifier (`physical_oracle.py`, Production-Ready)**: Device-agnostic AST cheat scanner (`lru_cache`, `ctypes`, `global`, sync/timing hooks), hidden-distribution numerical tolerance checker (`bool`/`NaN`/`Inf` fail-closed), per-round randomized interleaved A/B timing + strict `N0` drift rejection, and SHA-256 signed `PhysicalOracleReceipt`.
-- **Human Architecture Veto Ledger (`veto_ledger.py`) & Public Leak Guard (`public_leak_guard.py`, Production-Ready)**: Atomic, zero-PII JSONL ledger turning human rejections into distillable CI rules.
+- **Cognition Ledger (`veto_ledger.py`) & Public Leak Guard (`public_leak_guard.py`, Production-Ready)**: Atomic, zero-PII JSONL ledger recording **Cognitive Sparks** (human vetoes) and turning them into distillable CI rules.
 - **Executable Skeptical Verifier (`exec_verifier.py`, *Experimental*)**: Two-Tier Cascade (`decide_audit_tier`) + zero-`.git` isolated sandbox (`SandboxedExecToolkit` + `ProbeBudgetController`). *Marked Experimental: requires full zero-`.git` repository snapshots with runnable tests; running against truncated diff hunks yields near-zero defect recall.*
+
+### From CI/CD to CC: Continuous Cognition & the Cognitive Twin
+
+Software scaled through **CI (Continuous Integration)** and **CD (Continuous Delivery)**. AI-native engineering adds the missing third loop — **CC (Continuous Cognition)** — powered by an organization's **Cognitive Twin**, so engineering judgment compounds even as models, agents, and people change:
+
+| Concept | Role in the Loop | Concrete Artifact in GO OS |
+| --- | --- | --- |
+| **Cognitive Twin** *(认知体)* | Persistent architectural-judgment & engineering-taste companion shared across projects | Verification & evolution kernel + `go-os-guard` |
+| **Continuous Cognition · CC** *(持续认知)* | Closed loop: capture -> sandbox & statistical verification -> harden into CI -> prune failed rules | Paired eval + blind review + CI distillation pipeline |
+| **Cognition Ledger** *(认知账本)* | Append-only, zero-PII, falsifiable memory of architectural vetoes and empirical outcomes | `veto_ledger.py` & delayed-outcome calibration logs |
+| **Cognitive Spark** *(认知火花)* | The moment a human expert rejects an *"all tests pass, yet structurally flawed"* change — capturing why | Structured human veto records (`record` / `distill`) |
+| **Cognitive Ore → Cognitive Crystal** *(认知矿石 → 认知结晶)* | Raw engineering failure patterns mined from open-source codebases (**Ore**), distilled & verified into transferable engineering judgments (**Crystal**) | Cross-repo failure benchmarks & verified review priors |
+| **Cognitive Lens → Cognitive Reflex** *(认知透镜 → 认知反射)* | Reusable review perspectives (**Lens**, soft intuition) that harden into 0-token CI gates & sandbox probes (**Reflex**, hard enforcement) | `GO-AST-000..010`, `physical_oracle.py`, `exec_verifier.py` |
 
 ### Empirical reality check (including what we rejected & self-corrected)
 

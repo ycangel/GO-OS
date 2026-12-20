@@ -12,7 +12,7 @@
 
 **GO OS（Godel Organization Operating System / 哥德尔组织操作系统）** 是一套面向 AI 原生工程团队的开放 **验证护栏、防作弊评测工具链与组织操作系统**。
 
-市面大多数多 Agent 项目聚焦在编排和 Prompt，而 GO OS 聚焦真正决定代码质量的那一半硬底座：**0-Token 确定性 CI 门禁、反 Goodhart 统计评测闸门、4 层防作弊物理评测器，以及结构化的人类架构否决台账**。
+市面大多数多 Agent 项目聚焦在编排和 Prompt，而 GO OS 聚焦真正决定代码质量的那一半硬底座：**0-Token 确定性 CI 门禁、反 Goodhart 统计评测闸门、4 层防作弊物理评测器，以及围绕「持续认知（`CI → CD → CC`）」运转的组织级「认知体（Cognitive Twin）」**。
 
 ---
 
@@ -52,8 +52,21 @@ pipx install ./packages/go_os_guard
 - **0-Token 确定性 Python AST 门禁（`GO-AST-000..010`，生产可用）**：毫秒级拦截静默 `except Exception: pass`、缺失 `timeout=`、动态 `shell=True`（位置及 `args=` 关键字）、安全函数 Fail-Open `return True`、内联及变量鉴权头 3xx 重定向泄露、无 `autospec` 假 Mock、`NaN`/`bool` 阈值穿透、破坏 JSON 结构的 `json.dumps(...)[:N]` 切片、软链越界及模块行数棘轮。
 - **反 Goodhart 统计评测引擎（`GO-EVAL-SPEC v1.0`，生产可用）**：采样前 SHA-256 预注册锁、开赛前双极金丝雀闸门、空效应负对照（`N0 ∈ [0.97, 1.03]`）、零丢弃分母、配对 2×2 McNemar（CLI 默认卡死 `p <= 0.05`）、按家族分簇 Bootstrap 95% 置信区间及成本敏感 Pareto 前沿（`0.5× / 1× / 3×`）。
 - **4 层防作弊物理评测器（`physical_oracle.py`，生产可用）**：设备无关的 AST 防作弊扫描（拦 `lru_cache`/`ctypes`/`global`/计时与同步钩子）、隐藏分布数值容差校验（`bool`/`NaN`/`Inf` Fail-Closed）、逐轮随机交错 A/B + 严格 `N0` 漂移熔断，以及 SHA-256 签名物理回执。
-- **人类架构否决台账（`veto_ledger.py`）与公开泄露门禁（`public_leak_guard.py`，生产可用）**：原子写入、零泄密校验，把人类否决沉淀为可蒸馏进 CI 规则的结构化 JSONL 资产。
+- **认知账本（`veto_ledger.py`）与公开泄露门禁（`public_leak_guard.py`，生产可用）**：原子写入、零泄密校验，把人类否决产生的 **认知火花** 沉淀为可蒸馏进 CI 规则的结构化 JSONL 资产。
 - **可执行怀疑论裁判（`exec_verifier.py`，*实验性功能*）**：两级路由（`decide_audit_tier`）+ 零 `.git` 隔离沙箱（`SandboxedExecToolkit` + `ProbeBudgetController`）。*诚实标注：当前为实验性组件，必须输入完整零 `.git` 仓库快照与可运行测试集；在被截断的 diff 片段上召回率接近 0。*
+
+### 从 CI/CD 到 CC：持续认知（Continuous Cognition）与认知体（Cognitive Twin）
+
+软件工程靠 **CI（持续集成）** 与 **CD（持续交付）** 解决了代码规模化；AI 原生工程补上第三条闭环——**CC（持续认知 · Continuous Cognition）**，让沉淀在组织 **认知体（Cognitive Twin）** 里的工程判断跨项目、跨模型持续复利：
+
+| 概念 | 在持续认知闭环中的角色 | 对应 GO OS 可执行资产 |
+| --- | --- | --- |
+| **认知体（Cognitive Twin）** | 组织级工程品味与架构判断的数字双生体，不随模型或人员更替而流失 | 验证与演化内核 + `go-os-guard` 工具包 |
+| **持续认知（Continuous Cognition · CC）** | 捕获 → 沙盒与防作弊统计验证 → 固化进 CI → 淘汰无效规则的进化飞轮 | 配对盲评 + 留出集统计门禁 + CI 蒸馏闭环 |
+| **认知账本（Cognition Ledger）** | 只追加、零隐私、可证伪的判断台账；每条经验都要接受真实后果对账 | `veto_ledger.py` 与延迟后果校准账本 |
+| **认知火花（Cognitive Spark）** | 人类高手面对“测试全绿但设计埋坑”果断否决那一瞬捕获的隐性工程品味 | 结构化人类否决记录（`record` / `distill`） |
+| **认知矿石 → 认知结晶（Cognitive Ore → Crystal）** | 从全球开源项目与真实缺陷里挖掘的原始判断样本（**矿石**），经独立验证提纯为可迁移的工程直觉（**结晶**） | 跨仓真实故障基准与经验证的审阅先验 |
+| **认知透镜 → 认知反射（Cognitive Lens → Reflex）** | 跨项目复用的审视视角（**透镜**，软直觉），经证实后固化为 0-Token CI 硬门禁与沙盒探针（**反射**，硬护栏） | `GO-AST-000..010`、`physical_oracle.py`、`exec_verifier.py` |
 
 ### 来自真实工程的实证对照（含诚实淘汰、边界与自我修正记录）
 
