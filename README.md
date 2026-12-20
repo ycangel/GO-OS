@@ -1,21 +1,50 @@
-# GO OS — Engineering Verification & Continuous Cognition OS for Self-Evolving Organizations
+<div align="center">
+
+# GO OS — Stop Your AI Agents From Silently Rotting Production
+
+### Open Verification Harness, Anti-Cheat Eval & Continuous Cognition (`CI → CD → CC`) OS  
+### Forged at [PIX Moving](https://www.pixmoving.com) across **Software, Robotics Hardware, Industrial Design & Field Operations**
 
 [![CI](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python 3.10+ · Zero Dependencies](https://img.shields.io/badge/go--os--guard-Python_3.10%2B_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
 [![Originated by PIX Moving](https://img.shields.io/badge/Originated_by-PIX_Moving_(pixmoving.com)-111827.svg)](https://www.pixmoving.com)
 
-> **Human Sovereignty × Machine Agency × Reality as Final Arbiter**  
-> **CI (Continuous Integration) → CD (Continuous Delivery) → CC (Continuous Cognition)**  
+[中文首页](README.zh-CN.md) · [1-Paste Agent Setup](#bring-your-own-agent) · [60s Walkthrough](#deterministic-walkthrough) · [Full-Stack RSI at PIX Moving](#full-stack-rsi) · [Empirical Reality Check](#empirical-reality-check-including-honest-rejections) · [Docs & Specs](#repository-map--canonical-v05-documentation)
+
+</div>
+
+> **Your agents already write code, run simulations, and audit CAD assemblies. Who stops them from faking green tests, inflating benchmarks `3.6×`, or sneaking `except Exception: pass` into `main`?**
+>
+> **GO OS (Gödel Organization Operating System)** adds the missing third loop after `CI → CD`: **CC (Continuous Cognition)** — zero-dependency deterministic CI guardrails ([`packages/go_os_guard`](packages/go_os_guard/README.md), `v0.6.0b1 · Beta`), anti-cheat statistical & physical evaluation, and a portable **Cognitive Twin** that turns real failures and human vetoes into reusable CI guardrails.
+
+<p align="center">
+  <a href="assets/go-os-overview.svg"><img src="assets/go-os-overview.svg" width="100%" alt="GO OS Continuous Cognition Architecture Overview"></a>
+</p>
+
 > **Originated and used internally at [PIX Moving](https://www.pixmoving.com)** · **Spec Baseline:** `v0.5.0` (**Foundation Release**) · **Executable Verification Kit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.6.0b1 · Beta`)
 
-[中文首页](README.zh-CN.md) · [60s Walkthrough](#60-second-deterministic-walkthrough-catch-real-bugs--reject-benchmark-noise) · [Architecture](#architecture-the-continuous-cognition-stack) · [Cognitive Twin (CC)](#from-cicd-to-cc-continuous-cognition--the-cognitive-twin) · [Empirical Results](#empirical-reality-check-including-honest-rejections) · [Built at PIX Moving](#born-in-real-engineering-at-pix-moving) · [Docs & Specs](#repository-map--canonical-v05-documentation)
+---
 
-**GO OS (Gödel Organization Operating System)** is an open **verification harness, anti-cheat evaluation toolkit, and organizational runtime** for AI-native engineering teams.
+<a id="bring-your-own-agent"></a>
 
-Most multi-agent frameworks focus on prompting and chat orchestration. GO OS tackles the harder engineering half that decides whether autonomous agents actually compound quality or silently rot your codebase: **zero-token deterministic CI guardrails, anti-Goodhart statistical & physical verification, and a portable Cognitive Twin that turns real failures and human vetoes into reusable CI guardrails**.
+## Bring Your Own Agent: 1-Paste CI Setup
+
+Works alongside the coding agent you already use — **Claude Code · Codex · Cursor · Antigravity · Grok Bot · DeepSeek Harness · Windsurf · GitHub Actions**.
+
+Paste this block directly into your coding agent inside any Python repository:
+
+```text
+Install go-os-guard from https://github.com/ycangel/GO-OS (packages/go_os_guard, pure Python stdlib, 0 third-party dependencies).
+1. Run `go-os-guard check-ast --repo-root . --max-file-lines 1500` on our repository and report any silent exception swallowing, missing timeouts, auth-redirect leaks, or fail-open gates.
+2. Run `go-os-guard check-leaks --repo-root .` to check for leaked tokens, personal paths, or raw IPs.
+3. Add a non-destructive GitHub Actions CI step enforcing both checks on every PR.
+Keep my existing workflow intact and verify all checks pass.
+```
 
 ---
+
+<a id="deterministic-walkthrough"></a>
 
 ## 60-second deterministic walkthrough: catch real bugs & reject benchmark noise
 
@@ -55,57 +84,35 @@ pipx install ./packages/go_os_guard
 
 ---
 
-## Architecture: the Continuous Cognition stack
+<a id="full-stack-rsi"></a>
 
-Instead of bolting LLM chat onto an old org chart, GO OS separates **execution**, **deterministic verification**, **organizational memory**, and **human sovereignty** into four explicit layers:
+## RSI beyond code: Software × Hardware × Industrial Design at [PIX Moving](https://www.pixmoving.com)
 
-```mermaid
-flowchart TB
-    subgraph L1["1. Execution & Reality Surface (Replaceable Interfaces)"]
-        H["Humans (Purpose, Authority & Architectural Vetoes)"]
-        A["Heterogeneous Agents (Coding, Robotics, Ops, Research)"]
-        R["Physical World & Production Systems (Repos, CI, Hardware, Telemetry)"]
-    end
+Most multi-agent frameworks stop at toy coding benchmarks. At **[PIX Moving (`www.pixmoving.com`)](https://www.pixmoving.com)** — an AI-native mobility, autonomous robotics, and digital-manufacturing company — we run Recursive Self-Improvement (RSI) and cross-family adversarial reviews across **full-stack physical product engineering**, not just software:
 
-    subgraph L2["2. Deterministic Reflex & Verification Layer (packages/go_os_guard)"]
-        AST["GO-AST-000..010 (0-Token Static CI Gate)"]
-        STAT["GO-EVAL-SPEC v1.0 (McNemar p ≤ 0.05, Bootstrap CI, Pareto Cost)"]
-        PHYS["physical_oracle.py (4-Layer Anti-Cheat & Strict N0 Control)"]
-        EXEC["exec_verifier.py (Zero-.git Sandbox Probes · Experimental)"]
-    end
+| Discipline at PIX Moving | What Multi-Agent RSI Runs On | Real Failure Modes Caught Before Production / Fabrication |
+| --- | --- | --- |
+| **Software & Multi-Agent Systems** | Dispatch scheduling, fleet ops, customer-service pipelines & shared agent kernels | Caught **17 silent `except Exception: pass` handlers** in milliseconds; fleet-deadlock route-eligibility bugs; 24h map-version rollback lockouts; a 300ms empty-stream silent-fallback ghost bug diagnosed in **1 second** (`-3,164` monolith lines removed) |
+| **Robotics Hardware & Mechatronics** | Autonomous mobile chassis STEP/CAD assemblies, BOMs, steering kinematics, bolted joints & embedded ROS 2 stacks | Caught an **87-frame steering-wheel-to-harness interference (`1,135 mm³` overlap)** and a sensor positioned `30 mm` below the ground plane **before cutting metal**; flagged bolted-joint friction slip (`0.38 < 1.0`), clamp force exceeding bolt yield (`1.016×`), and a `+56%` kinetic-energy spec drift between software and chassis teams |
+| **Industrial Design & 3D Digital Twins** | Exterior/interior packaging envelopes, interactive WebGL 3D twins & deterministic robotics simulators | Caught **1,468 draw calls** on a lightweight digital-twin model, a **`212 mm` wheelbase coordinate-frame drift** across repositories, and step-size numerical divergence in Ackermann vehicle kinematics (locked to 9-decimal invariance) |
+| **Field Operations & Safety Integration** | Cross-disciplinary readiness gates spanning hardware, software & human-in-the-loop safety | Blocked premature sign-offs when CAD revisions, discontinued component replacements, or edge-case fault simulations drifted across departments — enforcing Human Sovereignty before irreversible physical actions |
 
-    subgraph L3["3. Cognitive Twin & Cognition Ledger (Continuous Cognition · CC)"]
-        SPARK["Cognitive Sparks (Human Vetoes via veto_ledger.py)"]
-        ORE["Cognitive Ore → Cognitive Crystal (Open-Source Distilled Priors)"]
-        LEDGER["Cognition Ledger (Zero-PII Append-Only Memory & Calibration)"]
-        LENS["Cognitive Lenses (Bounded Transferable Review Perspectives)"]
-    end
+We open-source GO OS under **Apache-2.0 / CC BY 4.0** so engineering teams worldwide — from pure software startups to robotics and hardware teams — can adopt, stress-test, falsify, and co-build open verification tooling and practices for self-evolving organizations.
 
-    subgraph L4["4. Headless Constitutional Core (v0.5.0 Portable Schemas & Runtime)"]
-        CORE["Mission · AuthorityGrant · Evidence · CognitiveEvent · DeliberationSession · LearningRecord · EvolutionProposal · CognitiveVersion"]
-    end
+- **Originator & Industry Practice:** **[PIX Moving — www.pixmoving.com](https://www.pixmoving.com)**
+- **Reference Public Surface (GO Society Alpha):** [`https://go.pixmoving.net`](https://go.pixmoving.net) · [`/web`](web) ([Web README](web/README.md))
+- **Live Deployment & Governance Transparency:** [`docs/DEPLOYMENT_STATUS.md`](docs/DEPLOYMENT_STATUS.md) · [`docs/ECOSYSTEM_AND_GOVERNANCE_BOUNDARY.md`](docs/ECOSYSTEM_AND_GOVERNANCE_BOUNDARY.md) · [`docs/GO_SOCIETY_OPERATING_CHARTER_v0.1.md`](docs/GO_SOCIETY_OPERATING_CHARTER_v0.1.md)
 
-    H --> L4
-    A --> L2
-    R --> L2
-    H --> SPARK
-    R --> ORE
-    SPARK --> LEDGER
-    ORE --> LEDGER
-    LEDGER --> LENS
-    LENS --> L2
-    L2 -->|"Verified Evidence & Reflexes"| L4
-    L4 -->|"Bounded Authority & Updated Capabilities"| A
-```
+---
 
-### How the Continuous Cognition (`CC`) verification loop closes
+## From CI/CD to CC: how the Continuous Cognition loop closes
 
-Every failure, human rejection, or open-source lesson must survive **reality and statistics** before it is allowed to harden into production rules — and ineffective rules are explicitly rejected or pruned:
+Software engineering scaled through **CI (Continuous Integration)** and **CD (Continuous Delivery)**. AI-native engineering adds a third loop — **CC (Continuous Cognition)** — turning recurring engineering failures and human architectural vetoes into portable, zero-PII repository assets (the organization's **Cognitive Twin**):
 
 ```mermaid
 flowchart LR
     S["Human Veto (Cognitive Spark)"] --> L["Cognition Ledger (Zero-PII JSONL)"]
-    O["Open-Source Failure Mining (Cognitive Ore)"] --> L
+    O["External Failure Mining (Cognitive Ore)"] --> L
     L --> V["Sandbox Repro & Anti-Cheat Gate (N0 ∈ 0.97..1.03, McNemar p ≤ 0.05)"]
     V -->|"Not Significant / High FP / Regressed"| REJ["Honest Reject & Prune (Zero Silent Bloat)"]
     V -->|"Statistically Proven on Unseen Holdout"| D["Distill Into Cognitive Twin"]
@@ -114,12 +121,6 @@ flowchart LR
     D --> C3["Cognitive Reflex (0-Token CI Gate in go-os-guard)"]
     C3 -->|"Enforced on Every Future PR"| L
 ```
-
----
-
-## From CI/CD to CC: Continuous Cognition & the Cognitive Twin
-
-Software engineering scaled through **CI (Continuous Integration)** and **CD (Continuous Delivery)**. AI-native engineering adds a third loop — **CC (Continuous Cognition)** — turning recurring engineering failures and human architectural vetoes into portable, zero-PII repository assets (the organization's **Cognitive Twin**):
 
 1. **Capture real judgment**: record why an engineer rejected an *"all tests pass, yet structurally flawed"* PR (`veto_ledger.py`), alongside real failure benchmarks from external open-source repos.
 2. **Verify against reality**: test candidate rules or harness upgrades against unseen holdouts, strict `N0 ∈ [0.97, 1.03]` controls, paired McNemar (`p <= 0.05`), and `0.5× / 1× / 3×` cost-sensitivity Pareto checks.
@@ -148,7 +149,7 @@ GO OS is falsifiable by design: its own operating history is evidence **for or a
 | --- | --- | --- |
 | **4-Layer Cross-Device Anti-Cheat Verification** *(self-corrected inflated speedup)* | Independent isolated-device retest with randomized interleaving & `N0 ∈ [0.97, 1.03]` caught and downgraded an inflated **`3.61× → 2.00×`** speedup claim | `physical_oracle.py` (AST anti-cheat + hidden distributions + interleaved A/B + strict `N0` receipts) |
 | **Self-auditing our own multi-agent kernel with `GO-AST-001`** | Caught **17 silent `except Exception: pass` handlers** in milliseconds (0 LLM tokens) | `ast_guard.py` (`GO-AST-000..010`) enforced in CI, not prompts |
-| **Fine-tuned reviewer LoRA vs. raw base model** *(honestly rejected)* | Fine-tuned LoRA hit **62.2% FPR** and lost to an untuned base model across `0.5× / 1× / 3×` cost weights | `eval_spec.py` (mandatory positive controls, Bipolar Gate, McNemar `p <= 0.05`, Pareto cost check) |
+| **Fine-tuned reviewer LoRA vs. raw base model** *(honestly rejected)* | Fine-tuned LoRA hit **62.2% FPR** and lost to an untuned base model across `0.5× / 1× / 3×` cost weights | `eval_spec.py` (mandatory positive controls, Bipolar Gate, McNemar `p <= 0.05`, all-weights Pareto check) |
 | **Executable Verifier: full repo snapshots vs. truncated diffs** *(honest boundary)* | Cut clean false positives from **33.3% → 0.0%** on full zero-`.git` repo snapshots, **but** scored near-zero recall (`0/14–1/14`) on truncated diff hunks lacking full files/tests | `exec_verifier.py` explicitly marked **Experimental** and paired with `export_zero_git_snapshot` |
 | **Multi-instance adversarial PR review** | Caught real fail-open `NaN`/`bool` confidence bypasses, `AF_UNIX` sandbox escapes, `git archive` flag injection, and nested-package test drops before merge | Hardened directly in `go-os-guard` with full `-W error` regression tests |
 | **24h Cognition-to-Action production loop** *([Full Case Study](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md))* | One human **Cognitive Spark** codified at `09:57` was invoked 4.5h later by a peer verification agent to halt patch drift, cut **-3,164 monolith lines**, and diagnose a silent-fallback ghost bug in **1 second** | `veto_ledger.py` + `GO-AST` CI ratchets & zero-blind-spot fallback telemetry |
@@ -168,21 +169,16 @@ GO OS is falsifiable by design: its own operating history is evidence **for or a
 > **Vision: Reinvent Organizations.**  
 > **Mission: Enable organizations to evolve themselves.**
 
-Most enterprise AI stops at `Old Organization + AI Tools`. GO OS starts from a different equation:
-
 ```text
 Human Purpose + Machine Agency + Reality Feedback → Self-Evolving Organization
 ```
 
-### Three constitutional principles ([`GO_OS_CONSTITUTION_v0.2.2.md`](docs/GO_OS_CONSTITUTION_v0.2.2.md))
-1. **Human Sovereignty**: Humans own purpose, value judgments, resource commitments, constitutional boundaries, and irreversible consequences. Intelligence does not confer sovereignty.
+1. **Human Sovereignty** ([`GO_OS_CONSTITUTION_v0.2.2.md`](docs/GO_OS_CONSTITUTION_v0.2.2.md)): Humans own purpose, value judgments, resource commitments, constitutional boundaries, and irreversible consequences. Intelligence does not confer sovereignty.
 2. **Machine Agency**: Within explicit, bounded, revocable, and auditable `AuthorityGrant`s, agents plan, execute, coordinate, verify, and propose improvements — never silently expanding their own authority.
 3. **Reality as Final Arbiter**: Hierarchy, eloquence, and model confidence do not determine truth. **Evidence from reality does.**
 
 ### Cognitive Portability & Git for Organizational Intelligence
 > **Organizational intelligence should belong to the organization, not to an AI vendor or chat history.**
-
-Interfaces and frontier models change every quarter. By compiling beliefs, evidence, architectural vetoes, and learning records into a **Cognitive Repository**, organizations version not just **what they know**, but **how they learned**:
 
 | Git (Code) | GO Cognitive Repository (Organizational Intelligence) |
 | --- | --- |
@@ -190,25 +186,9 @@ Interfaces and frontier models change every quarter. By compiling beliefs, evide
 | Commit / Diff | Cognitive Commit / Cognitive Diff (what belief changed, why, and on what evidence) |
 | Branch / Merge | Competing hypothesis branch / Evidence-verified cognitive convergence |
 
-### Why "Gödel Organization" (GO)?
-Named as an organizational metaphor after [Kurt Gödel](https://en.wikipedia.org/wiki/Kurt_G%C3%B6del)'s incompleteness insight: no fixed hierarchy, process, or rulebook can anticipate every future reality exception. Resilient organizations must continuously sense contradictions, test hypotheses against reality, and safely rewrite their own guardrails. **GO = Go. Test. Learn. Evolve.**
+**Why "Gödel Organization" (GO)?** Named after [Kurt Gödel](https://en.wikipedia.org/wiki/Kurt_G%C3%B6del)'s incompleteness insight: no fixed hierarchy, process, or rulebook can anticipate every future reality exception. **GO = Go. Test. Learn. Evolve.**
 
-### What GO OS is NOT
-- **Not** another prompt-chaining or chat-swarm framework;
-- **Not** project-management SaaS or a digital org chart;
-- **Not** a replacement for human accountability or a claim that AI should autonomously govern companies.
-
----
-
-## Born in real engineering at [PIX Moving](https://www.pixmoving.com)
-
-GO OS is not an armchair manifesto — it is forged in active production and R&D at **[PIX Moving (`www.pixmoving.com`)](https://www.pixmoving.com)**, a pioneer in AI-native mobility, autonomous robotics, digital manufacturing, and embodied AI systems.
-
-Running real multi-agent engineering teams across software stacks, robotics simulation, hardware integration, and global operations exposed the exact failure modes `go-os-guard` now blocks: silent exception swallowing, inflated benchmarks, premature agent sign-offs, and knowledge lost across sessions. We open-source GO OS under **Apache-2.0 / CC BY 4.0** so engineering teams worldwide can adopt, stress-test, falsify, and co-build open verification tooling and practices for self-evolving organizations.
-
-- **Originator & Industry Practice:** **[PIX Moving — www.pixmoving.com](https://www.pixmoving.com)**
-- **Reference Public Surface (GO Society Alpha):** [`https://go.pixmoving.net`](https://go.pixmoving.net) · [`/web`](web) ([Web README](web/README.md))
-- **Live Deployment & Governance Transparency:** [`docs/DEPLOYMENT_STATUS.md`](docs/DEPLOYMENT_STATUS.md) · [`docs/ECOSYSTEM_AND_GOVERNANCE_BOUNDARY.md`](docs/ECOSYSTEM_AND_GOVERNANCE_BOUNDARY.md) · [`docs/GO_SOCIETY_OPERATING_CHARTER_v0.1.md`](docs/GO_SOCIETY_OPERATING_CHARTER_v0.1.md)
+**What GO OS is NOT:** Not another prompt-chaining/chat-swarm wrapper; not project-management SaaS; not a replacement for human accountability.
 
 ---
 
@@ -216,7 +196,7 @@ Running real multi-agent engineering teams across software stacks, robotics simu
 
 | Path / Document | Purpose |
 | --- | --- |
-| [`packages/go_os_guard/`](packages/go_os_guard/README.md) | **Executable zero-dependency Python verification toolkit** (AST CI gate, Eval Spec, 4-Layer Physical Oracle, Cognition Ledger, Leak Guard) |
+| [`packages/go_os_guard/`](packages/go_os_guard/README.md) | **Executable zero-dependency Python verification toolkit** (`v0.6.0b1` — AST CI gate, Eval Spec, 4-Layer Physical Oracle, Cognition Ledger, Leak Guard) |
 | [`docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md`](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md) | **24h Production Case Study (EN / [中文](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.zh-CN.md))** — how one Cognitive Spark triggered a `-3,164`-line refactor and 1-sec silent-fallback diagnosis |
 | [`schemas/`](schemas/README.md) · [`v0.5 manifest`](schemas/v0.5/manifest.json) | Frozen JSON Schemas for the 8 core objects (`Mission`, `AuthorityGrant`, `Evidence`, `CognitiveEvent`, `DeliberationSession`, `LearningRecord`, `EvolutionProposal`, `CognitiveVersion`) |
 | `skills/` (`go-os-core` + 8 specialist Skills) | Directly runnable organizational design, authority-boundary, and reality-loop Skills for coding agents |
@@ -228,18 +208,14 @@ Running real multi-agent engineering teams across software stacks, robotics simu
 ### Roadmap *(directional plans beyond `v0.5.0` & `go-os-guard`)*
 - **`v0.5.0`** — Foundation Release (constitutional model, 8 core schemas, 9 Skills, GO Society reference app) *(shipped)*
 - **`v0.6`** — Zero-dependency `go-os-guard` verification kit (`GO-AST`, `GO-EVAL-SPEC`, `physical_oracle`, Cognition Ledger) *(shipping now)*
-- **`v0.8`** — Standalone multi-agent isolated merge queue (`jj` + network-isolated container sandbox), 4-driver infra contracts & multi-org runtime
+- **`v0.8`** — Standalone multi-agent isolated merge queue (`jj` + `--network=none` container sandbox + automatic bisect poison-pill isolation) & multi-org runtime
 - **`v1.0`** — Production Self-Evolving Organization Runtime
-
-> **An organization should be able to improve not only what it does, but how it improves itself.**
 
 ---
 
 ## Contributing
 
 The highest-value contribution is not always more code — it is a stronger falsification probe, a counterexample that breaks a silent fail-open assumption, or a real-world engineering veto distilled into a deterministic gate. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`docs/EVALUATION_AND_RED_TEAM_v0.5.0.md`](docs/EVALUATION_AND_RED_TEAM_v0.5.0.md).
-
----
 
 ## Authors & Co-Builders
 
@@ -251,8 +227,6 @@ The highest-value contribution is not always more code — it is a stronger fals
   AI Collaborator — Engineering verification harness (`go-os-guard`), Continuous Cognition (`CC`) & Cognitive Twin architecture, anti-cheat evaluation & CI hardening
 
 See [`AUTHORS.md`](AUTHORS.md) for human accountability and AI-collaborator attribution principles.
-
----
 
 ## License
 
