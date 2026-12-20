@@ -27,6 +27,7 @@ VALID_TRIPARTITE_VERDICTS = frozenset({"VERIFIED", "FAILED", "UNVERIFIED"})
 DEFAULT_NULL_CI_BOUNDS = (0.97, 1.03)
 DEFAULT_MAX_INFRA_EXCEPTION_RATE = 0.05
 DEFAULT_MAX_FDR = 0.10
+DEFAULT_MAX_MCNEMAR_P = 0.05
 _COST_ITEM_KEYS = ("uncached_input_usd", "cached_input_usd", "thinking_and_output_usd", "aux_calls_usd", "gpu_wall_usd")
 _RE_SHA256_DIGEST = re.compile(r"^(?:sha256:)?[0-9a-fA-F]{64}$")
 
@@ -406,7 +407,8 @@ def evaluate_go_eval_spec(
     max_critical_regressions: int = 0,
     max_fdr: float = DEFAULT_MAX_FDR,
     max_fdr_regression: float = 0.0,
-    max_mcnemar_p: float | None = None,
+    max_mcnemar_p: float | None = DEFAULT_MAX_MCNEMAR_P,
+    require_all_cost_multipliers: bool = True,
     quality_only: bool = False,
     allow_missing_metadata: bool = False,
     critical_task_ids: Sequence[str] = (),
@@ -611,6 +613,8 @@ def evaluate_go_eval_spec(
     mcnemar_p = _mcnemar_exact_two_sided_p(n01, n10)
     mcnemar_gate_ok = True if mp_lim is None else (mcnemar_p <= mp_lim)
     pareto_any_all_in_win = any(p["candidate_wins_all_in"] for p in pareto) if pareto else True
+    pareto_all_multipliers_win = all(p["candidate_wins_all_in"] for p in pareto) if pareto else True
+    pareto_gate_ok = pareto_all_multipliers_win if require_all_cost_multipliers else pareto_any_all_in_win
 
     cand_unsolv = arm_summaries[c_arm]["unsolvable_total"]
     cand_fdr = arm_summaries[c_arm]["false_discovery_rate"]
@@ -627,7 +631,7 @@ def evaluate_go_eval_spec(
     elif cluster_gain_ok and n01 > n10:
         if not mcnemar_gate_ok:
             outcome_verdict = "HOLD_MCNEMAR_NOT_SIGNIFICANT"
-        elif not quality_only and not pareto_any_all_in_win:
+        elif not quality_only and not pareto_gate_ok:
             outcome_verdict = "HOLD_PARETO_COST_LOSS"
         else:
             outcome_verdict = "PROMOTE"
@@ -686,7 +690,9 @@ def evaluate_go_eval_spec(
             "candidate_avg_all_in_usd_per_attempted": round(cand_avg_all_in, 6),
         },
         "cost_sensitivity_pareto": pareto,
+        "pareto_all_multipliers_win": pareto_all_multipliers_win,
         "pareto_any_all_in_win": pareto_any_all_in_win,
+        "pareto_gate_passed": pareto_gate_ok,
         "arm_summaries": arm_summaries,
     }
 

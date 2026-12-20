@@ -7,7 +7,7 @@
 
 > **Human Sovereignty × Machine Agency × Reality as Final Arbiter**  
 > **CI (Continuous Integration) → CD (Continuous Delivery) → CC (Continuous Cognition)**  
-> **Originated & battle-tested at [PIX Moving](https://www.pixmoving.com)** · **Spec Baseline:** `v0.5.0` (**Foundation Release**) · **Executable Verification Kit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.6.0-alpha.1`)
+> **Originated and used internally at [PIX Moving](https://www.pixmoving.com)** · **Spec Baseline:** `v0.5.0` (**Foundation Release**) · **Executable Verification Kit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.6.0b1 · Beta`)
 
 [中文首页](README.zh-CN.md) · [60s Live Demo](#60-second-live-demo-catch-real-bugs--reject-benchmark-noise) · [Architecture](#architecture-the-continuous-cognition-stack) · [Cognitive Twin (CC)](#from-cicd-to-cc-continuous-cognition--the-cognitive-twin) · [Empirical Results](#empirical-reality-check-including-honest-rejections) · [Built at PIX Moving](#born-in-real-engineering-at-pix-moving) · [Docs & Specs](#repository-map--canonical-v05-documentation)
 
@@ -28,17 +28,19 @@ git clone https://github.com/ycangel/GO-OS.git && cd GO-OS
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-ast \
   --repo-root packages/go_os_guard/examples/buggy_agent_snippet.py
 
-# 2. Anti-Goodhart Eval Gate: REFUSE underpowered N=6 (p=0.125 > 0.05) vs ADMIT powered N=16 (p=0.0078 <= 0.05)
-PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compare --max-mcnemar-p 0.05 \
+# 2. Anti-Goodhart Eval Gate: REFUSE underpowered N=6 (p=0.125 > 0.05) vs ADMIT powered N=16 (p=0.0078 <= 0.05, wins 0.5x/1x/3x cost)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compare \
   --input-file packages/go_os_guard/examples/paired_eval_underpowered_hold.json \
   --mechanism-verdict VERIFIED --independence-verdict VERIFIED
 
-PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compare --max-mcnemar-p 0.05 \
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compare \
   --input-file packages/go_os_guard/examples/paired_eval_demo.json \
   --mechanism-verdict VERIFIED --independence-verdict VERIFIED
 
-# 3. 4-Layer Anti-Cheat Physical Benchmark Verifier: catch a cheating candidate & verify strict N0 in [0.97, 1.03]
+# 3. 4-Layer Anti-Cheat Physical Benchmark Verifier:
+#    reject cheating code (--demo-cheat), reject noisy-host drift (--demo-drift), and verify strict N0 in [0.97, 1.03] (--demo)
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-cheat
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-drift
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo
 ```
 
@@ -108,23 +110,31 @@ flowchart LR
     D --> C1["Cognitive Crystal (Verified Engineering Prior)"]
     D --> C2["Cognitive Lens (Soft Review Intuition)"]
     D --> C3["Cognitive Reflex (0-Token CI Gate in go-os-guard)"]
-    C3 -->|"Blocks Recurrence Forever"| L
+    C3 -->|"Enforced on Every Future PR"| L
 ```
 
 ---
 
 ## From CI/CD to CC: Continuous Cognition & the Cognitive Twin
 
-Software engineering scaled through **CI (Continuous Integration)** and **CD (Continuous Delivery)**. AI-native engineering needs the third loop — **CC (Continuous Cognition)** — so an organization's engineering taste and architectural judgment compound even as models, agents, and people change:
+Software engineering scaled through **CI (Continuous Integration)** and **CD (Continuous Delivery)**. AI-native engineering adds a third loop — **CC (Continuous Cognition)** — turning recurring engineering failures and human architectural vetoes into portable, zero-PII repository assets (the organization's **Cognitive Twin**):
 
-| Concept | Role in the Loop | Concrete Artifact in GO OS |
+1. **Capture real judgment**: record why an engineer rejected an *"all tests pass, yet structurally flawed"* PR (`veto_ledger.py`), alongside real failure benchmarks from external open-source repos.
+2. **Verify against reality**: test candidate rules or harness upgrades against unseen holdouts, strict `N0 ∈ [0.97, 1.03]` controls, paired McNemar (`p <= 0.05`), and `0.5× / 1× / 3×` cost-sensitivity Pareto checks.
+3. **Compile into deterministic CI gates — or reject honestly**: proven rules harden into 0-token AST checks and sandbox probes (`go-os-guard`); noisy or underpowered candidates are explicitly rejected and pruned.
+
+<details>
+<summary><strong>Extended terminology map (Continuous Cognition vocabulary)</strong></summary>
+
+| Term | Plain Engineering Meaning | Concrete Artifact in GO OS |
 | --- | --- | --- |
-| **Cognitive Twin** *(认知体)* | Persistent architectural-judgment & engineering-taste companion shared across projects | Verification & evolution kernel + [`go-os-guard`](packages/go_os_guard/README.md) |
-| **Continuous Cognition · CC** *(持续认知)* | Closed loop: capture → sandbox & statistical verification → harden into CI → prune failed rules | Paired eval + blind review + CI distillation pipeline |
-| **Cognition Ledger** *(认知账本)* | Append-only, zero-PII, falsifiable memory of architectural vetoes and delayed outcomes | `veto_ledger.py` & calibration trajectories |
-| **Cognitive Spark** *(认知火花)* | The moment a human expert rejects an *"all tests pass, yet structurally flawed"* change — capturing why | Structured human veto records (`record` / `distill`) |
-| **Cognitive Ore → Cognitive Crystal** *(认知矿石 → 认知结晶)* | Raw failure patterns mined from global open-source codebases (**Ore**), distilled & verified into transferable engineering judgments (**Crystal**) | Cross-repo failure benchmarks & verified review priors |
-| **Cognitive Lens → Cognitive Reflex** *(认知透镜 → 认知反射)* | Reusable review perspectives (**Lens**, soft intuition) that harden into 0-token CI gates & sandbox probes (**Reflex**, hard enforcement) | `GO-AST-000..010`, `physical_oracle.py`, `exec_verifier.py` |
+| **Cognitive Twin** *(认知体)* | Portable architectural-judgment & verification stack shared across projects | Verification & evolution kernel + [`go-os-guard`](packages/go_os_guard/README.md) |
+| **Cognition Ledger** *(认知账本)* | Append-only, zero-PII record of architectural vetoes and delayed outcomes | `veto_ledger.py` & calibration trajectories |
+| **Cognitive Spark** *(认知火花)* | Structured human rejection of a passing-yet-flawed change | `veto-ledger record` / `distill` |
+| **Cognitive Ore → Crystal** *(认知矿石 → 结晶)* | Raw external failure cases mined and distilled into verified review priors | Cross-repo failure benchmarks |
+| **Cognitive Lens → Reflex** *(认知透镜 → 反射)* | Soft review heuristics hardened into 0-token CI gates & sandbox probes | `GO-AST-000..010`, `physical_oracle.py`, `exec_verifier.py` |
+
+</details>
 
 ---
 
@@ -145,7 +155,7 @@ GO OS is falsifiable by design: its own operating history is evidence **for or a
 
 | Area | Status | What You Can Run Right Now |
 | --- | --- | --- |
-| **`go-os-guard` Core (`ast_guard`, `eval_spec`, `physical_oracle`, `veto_ledger`, `public_leak_guard`)** | **Production-Ready** | Pure Python stdlib CLI (`check-ast`, `eval-spec`, `physical-audit`, `veto-ledger`, `check-leaks`), zero dependencies, full CI green |
+| **`go-os-guard` Core (`ast_guard`, `eval_spec`, `physical_oracle`, `veto_ledger`, `public_leak_guard`)** | **Beta (`0.6.0b1`, Usable Today)** | Pure Python stdlib CLI (`check-ast`, `eval-spec`, `physical-audit`, `veto-ledger`, `check-leaks`), zero dependencies, full CI green |
 | **`go-os-guard` `exec_verifier.py`** | **Experimental** | Two-Tier Cascade + zero-`.git` isolated probe sandbox (requires full runnable repo snapshots; do not run on truncated diffs) |
 | **Constitutional Core, Schemas (`v0.5.0`), 9 Skills & GO Society Web (`/web`)** | **Foundation Baseline (`v0.5.0`)** | 8 frozen JSON Schemas, 1 gateway + 8 specialist Skills, reference Web app with partial runtime coverage (autonomous org governance not claimed) |
 

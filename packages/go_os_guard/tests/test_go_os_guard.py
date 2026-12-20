@@ -318,29 +318,47 @@ def good_mock():
 
         demo_path = Path(__file__).resolve().parent.parent / "examples" / "paired_eval_demo.json"
         demo_data = json.loads(demo_path.read_text(encoding="utf-8"))
+        # Library default MUST match CLI default (max_mcnemar_p=0.05 & require_all_cost_multipliers=True).
         cmp_res = evaluate_go_eval_spec(
             demo_data["trials"],
             family_map=demo_data["family_map"],
-            max_mcnemar_p=0.05,
             mechanism_verdict="VERIFIED",
             independence_verdict="VERIFIED",
             seed=7,
         )
         self.assertTrue(cmp_res["promoted"], cmp_res)
+        self.assertTrue(cmp_res["pareto_all_multipliers_win"], cmp_res)
         self.assertLessEqual(cmp_res["mcnemar_2x2"]["exact_two_sided_p"], 0.05)
 
         hold_path = Path(__file__).resolve().parent.parent / "examples" / "paired_eval_underpowered_hold.json"
         hold_data = json.loads(hold_path.read_text(encoding="utf-8"))
+        # Calling Python library directly without max_mcnemar_p MUST still hold N=6 (p=0.125 > 0.05).
         hold_res = evaluate_go_eval_spec(
             hold_data["trials"],
             family_map=hold_data["family_map"],
-            max_mcnemar_p=0.05,
             mechanism_verdict="VERIFIED",
             independence_verdict="VERIFIED",
             seed=7,
         )
         self.assertFalse(hold_res["promoted"], hold_res)
         self.assertEqual(hold_res["outcome_verdict"], "HOLD_MCNEMAR_NOT_SIGNIFICANT")
+
+        # Strict Pareto gate: winning 0.5x & 1.0x but losing at 3.0x MUST hold by default.
+        expensive_trials = [
+            {**t, "total_usd": 0.24} if t["arm"] == "A2" else dict(t)
+            for t in demo_data["trials"]
+        ]
+        pareto_hold = evaluate_go_eval_spec(
+            expensive_trials,
+            family_map=demo_data["family_map"],
+            mechanism_verdict="VERIFIED",
+            independence_verdict="VERIFIED",
+            seed=7,
+        )
+        self.assertFalse(pareto_hold["promoted"], pareto_hold)
+        self.assertFalse(pareto_hold["pareto_all_multipliers_win"])
+        self.assertTrue(pareto_hold["pareto_any_all_in_win"])
+        self.assertEqual(pareto_hold["outcome_verdict"], "HOLD_PARETO_COST_LOSS")
 
         receipt_ok = validate_physical_oracle_receipt({
             "ast_elf_audit_clean": True,
@@ -362,6 +380,14 @@ def good_mock():
         fake_ip = ".".join(("10", "20", "30", "40"))
         fake_home = "/Users/" + "alice" + "/secret.txt"
         self.assertGreaterEqual(len(scan_text(f"{fake_tok}\n{fake_ip}\n{fake_home}\nInternalCodename", extra_forbidden_terms=["InternalCodename"])), 4)
+        # Exact-match allowed_emails permits only the explicitly declared contact, blocking sibling addresses.
+        ok_mail = "maintainer" + "@" + "company.test"
+        bad_mail = "leak" + "@" + "company.test"
+        email_findings = scan_text(
+            f"Contact {ok_mail} or {bad_mail}",
+            allowed_emails=[ok_mail],
+        )
+        self.assertEqual([f["match"] for f in email_findings], [bad_mail])
         pkg_root = Path(__file__).resolve().parent.parent
         self.assertEqual(scan_repository(pkg_root), [])
 
@@ -484,6 +510,8 @@ def good_mock():
             self.assertEqual(cli_main(["physical-audit", "--source-file", str(good_f)]), 0)
             self.assertEqual(cli_main(["physical-audit", "--source-file", str(bad_f)]), 2)
         self.assertEqual(cli_main(["physical-audit", "--demo-cheat"]), 2)
+        self.assertEqual(cli_main(["physical-audit", "--demo-drift"]), 2)
+        self.assertEqual(cli_main(["physical-audit", "--demo"]), 0)
 
 
 if __name__ == "__main__":

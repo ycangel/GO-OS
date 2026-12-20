@@ -21,16 +21,16 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-ast \
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-ast \
   --repo-root packages/go_os_guard/go_os_guard --max-file-lines 1500
 
-# 3. Anti-Goodhart Statistical Gate:
+# 3. Anti-Goodhart Statistical Gate (default max-mcnemar-p=0.05 & all-weights Pareto):
 #    3a. Underpowered N=6 (p=0.125 > 0.05) -> REFUSES to promote (HOLD_MCNEMAR_NOT_SIGNIFICANT, exit 2)
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec \
-  --action compare --max-mcnemar-p 0.05 \
+  --action compare \
   --input-file packages/go_os_guard/examples/paired_eval_underpowered_hold.json \
   --mechanism-verdict VERIFIED --independence-verdict VERIFIED
 
-#    3b. Powered N=16 (n01=8, n10=0, p=0.0078 <= 0.05, CI > 0, Pareto win) -> ADMITTED / PROMOTE (exit 0)
+#    3b. Powered N=16 (n01=8, n10=0, p=0.0078 <= 0.05, CI > 0, positive across 0.5x/1x/3x cost) -> ADMITTED / PROMOTE (exit 0)
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec \
-  --action compare --max-mcnemar-p 0.05 \
+  --action compare \
   --input-file packages/go_os_guard/examples/paired_eval_demo.json \
   --mechanism-verdict VERIFIED --independence-verdict VERIFIED
 
@@ -38,7 +38,11 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec \
 #    4a. Cheat-injection demo (@lru_cache + time.perf_counter) -> REJECTED (exit 2)
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-cheat
 
-#    4b. Clean candidate with strict N0 in [0.97, 1.03] + randomized interleaved A/B -> ADMITTED (exit 0)
+#    4b. Noisy-host clock-drift demo (strict N0 catches host instability) -> REJECTED (exit 2)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-drift
+
+#    4c. Deterministic 4-layer walkthrough (real Layer 1/2 + seeded isolated-clock replay, strict N0 in [0.97, 1.03]) -> ADMITTED (exit 0)
+#        (Optional: pass --demo-live-cpu to test your local unpinned CPU directly.)
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo
 ```
 
@@ -60,10 +64,10 @@ python3 -m venv .venv && .venv/bin/pip install -e packages/go_os_guard
 
 | Module | Status | Purpose |
 | --- | --- | --- |
-| `ast_guard.py` (`GO-AST-000..010`) | **Production-Ready** | Zero-token Python AST CI invariants + repo-relative POSIX line ratchets + symlink confinement |
-| `eval_spec.py` (`GO-EVAL-SPEC v1.0`) | **Production-Ready** | SHA-256 preregistration lock, Bipolar Canary Gate, Null Control `N0`, paired McNemar (`p <= 0.05`), family-clustered Bootstrap CI, Pareto cost frontier |
-| `physical_oracle.py` | **Production-Ready** | 4-Layer Anti-Cheat Physical Verifier (AST cheat scan, hidden numerical distributions, randomized interleaved A/B + strict `N0 ∈ [0.97, 1.03]`, signed receipts) |
-| `veto_ledger.py` & `public_leak_guard.py` | **Production-Ready** | Zero-PII Human Architecture Veto Ledger (`record` / `distill` / `summary`) + secret/PII/IP/path leak scanner |
+| `ast_guard.py` (`GO-AST-000..010`) | **Beta (`0.6.0b1`)** | Zero-token Python AST CI invariants + repo-relative POSIX line ratchets + symlink confinement |
+| `eval_spec.py` (`GO-EVAL-SPEC v1.0`) | **Beta (`0.6.0b1`)** | SHA-256 preregistration lock, Bipolar Canary Gate, Null Control `N0`, paired McNemar (`p <= 0.05` default), family-clustered Bootstrap CI, `0.5× / 1× / 3×` Pareto cost frontier |
+| `physical_oracle.py` | **Beta (`0.6.0b1`)** | 4-Layer Anti-Cheat Physical Verifier (AST cheat scan, hidden numerical distributions, randomized interleaved A/B + strict `N0 ∈ [0.97, 1.03]`, signed receipts) |
+| `veto_ledger.py` & `public_leak_guard.py` | **Beta (`0.6.0b1`)** | Zero-PII Human Architecture Veto Ledger (`record` / `distill` / `summary`) + secret/PII/IP/path leak scanner |
 | `exec_verifier.py` | **Experimental** | Two-Tier Cascade + zero-`.git` sandboxed probe verifier. *Requires full repository snapshots (`export_zero_git_snapshot`); running on truncated diff hunks without full files/tests yields near-zero recall.* |
 
 ---

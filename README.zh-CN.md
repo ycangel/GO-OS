@@ -8,7 +8,7 @@
 > **Human Sovereignty × Machine Agency × Reality as Final Arbiter**  
 > **人的主权 × 机器的行动权 × 现实拥有最终仲裁权**  
 > **CI（持续集成）→ CD（持续交付）→ CC（持续认知 · Continuous Cognition）**  
-> **由 [PIX Moving](https://www.pixmoving.com) 发起与实战打磨** · **规范基线：** `v0.5.0`（**奠基版本**） · **可执行验证工具包：** [`packages/go_os_guard`](packages/go_os_guard/README.md)（`v0.6.0-alpha.1`）
+> **由 [PIX Moving](https://www.pixmoving.com) 发起并在内部工程实践中使用** · **规范基线：** `v0.5.0`（**奠基版本**） · **可执行验证工具包：** [`packages/go_os_guard`](packages/go_os_guard/README.md)（`v0.6.0b1 · Beta`）
 
 [English](README.md) · [60 秒实操演示](#60-秒实操演示真抓-bug--拦住统计注水) · [工程架构](#架构持续认知工程栈) · [认知体（CC）](#从-cicd-到-cc持续认知与认知体) · [真实实证](#真实工程实证含诚实淘汰与自我修正) · [源于 PIX Moving](#源于-pix-moving-的真实工程实战) · [文档与规范](#仓库导航与-v05-权威文档)
 
@@ -29,17 +29,19 @@ git clone https://github.com/ycangel/GO-OS.git && cd GO-OS
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard check-ast \
   --repo-root packages/go_os_guard/examples/buggy_agent_snippet.py
 
-# 2. 反 Goodhart 统计闸门：拒收样本不足的 N=6 (p=0.125 > 0.05) vs 放行显著的 N=16 (p=0.0078 <= 0.05)
-PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compare --max-mcnemar-p 0.05 \
+# 2. 反 Goodhart 统计闸门：拒收样本不足的 N=6 (p=0.125 > 0.05) vs 放行显著的 N=16 (p=0.0078 <= 0.05，0.5x/1x/3x 成本全胜)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compare \
   --input-file packages/go_os_guard/examples/paired_eval_underpowered_hold.json \
   --mechanism-verdict VERIFIED --independence-verdict VERIFIED
 
-PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compare --max-mcnemar-p 0.05 \
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compare \
   --input-file packages/go_os_guard/examples/paired_eval_demo.json \
   --mechanism-verdict VERIFIED --independence-verdict VERIFIED
 
-# 3. 4 层防作弊物理评测器：当场识破作弊候选代码 & 在严格 N0 ∈ [0.97, 1.03] 下完成交错盲测
+# 3. 4 层防作弊物理评测器：
+#    拒收作弊候选代码（--demo-cheat）、拒收漂移噪声宿主机（--demo-drift）、在严格 N0 ∈ [0.97, 1.03] 下复现完整验真（--demo）
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-cheat
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-drift
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo
 ```
 
@@ -109,23 +111,31 @@ flowchart LR
     D --> C1["认知结晶（可迁移工程先验）"]
     D --> C2["认知透镜（软直觉审视视角）"]
     D --> C3["认知反射（0-Token CI 硬门禁）"]
-    C3 -->|"同类坑永久零复发"| L
+    C3 -->|"每次 PR 自动拦截同类回归"| L
 ```
 
 ---
 
 ## 从 CI/CD 到 CC：持续认知与认知体
 
-软件工程靠 **CI（持续集成）** 与 **CD（持续交付）** 解决了代码规模化；AI 原生工程补上第三条闭环——**CC（持续认知 · Continuous Cognition）**，让沉淀在组织 **认知体（Cognitive Twin）** 里的工程判断跨项目、跨模型持续复利：
+软件工程靠 **CI（持续集成）** 与 **CD（持续交付）** 解决了代码规模化；AI 原生工程补上第三条闭环——**CC（持续认知 · Continuous Cognition）**，把真实故障和人类架构否决沉淀为可迁移、零隐私的仓库资产（组织的 **认知体 · Cognitive Twin**）：
 
-| 概念 | 在持续认知闭环中的角色 | 对应 GO OS 可执行资产 |
+1. **捕获真实判断**：用 `veto_ledger.py` 结构化记录工程师否决“测试全绿但设计埋坑”PR 的原因，并结合开源仓库的真实缺陷样本。
+2. **用现实与统计验真**：所有新规则或 Harness 升级必须通过未见留出集、严格 `N0 ∈ [0.97, 1.03]` 负对照、配对 McNemar（`p <= 0.05`）与 `0.5× / 1× / 3×` 全档位成本 Pareto 门禁。
+3. **沉淀进 CI 或诚实淘汰**：经证实的规则固化为 0-Token AST 门禁与沙盒探针（`go-os-guard`）；不显著或高误报的候选直接淘汰剪枝。
+
+<details>
+<summary><strong>展开查看：持续认知（CC）完整概念对照表</strong></summary>
+
+| 概念 | 工程含义 | 对应 GO OS 可执行资产 |
 | --- | --- | --- |
-| **认知体（Cognitive Twin）** | 组织级工程品味与架构判断的数字双生体，不随模型或人员更替而流失 | 验证与演化内核 + [`go-os-guard`](packages/go_os_guard/README.md) 工具包 |
-| **持续认知（Continuous Cognition · CC）** | 捕获 → 沙盒与防作弊统计验证 → 固化进 CI → 淘汰无效规则的进化飞轮 | 配对盲评 + 留出集统计门禁 + CI 蒸馏闭环 |
-| **认知账本（Cognition Ledger）** | 只追加、零隐私、可证伪的判断台账；每条经验都要接受真实后果对账 | `veto_ledger.py` 与延迟后果校准账本 |
-| **认知火花（Cognitive Spark）** | 人类高手面对“测试全绿但设计埋坑”果断否决那一瞬捕获的隐性工程品味 | 结构化人类否决记录（`record` / `distill`） |
-| **认知矿石 → 认知结晶（Cognitive Ore → Crystal）** | 从全球开源项目与真实缺陷里挖掘的原始判断样本（**矿石**），经独立验证提纯为可迁移的工程直觉（**结晶**） | 跨仓真实故障基准与经验证的审阅先验 |
-| **认知透镜 → 认知反射（Cognitive Lens → Reflex）** | 跨项目复用的审视视角（**透镜**，软直觉），经证实后固化为 0-Token CI 硬门禁与沙盒探针（**反射**，硬护栏） | `GO-AST-000..010`、`physical_oracle.py`、`exec_verifier.py` |
+| **认知体（Cognitive Twin）** | 跨项目复用的工程品味与架构验证数字双生体 | 验证与演化内核 + [`go-os-guard`](packages/go_os_guard/README.md) |
+| **认知账本（Cognition Ledger）** | 只追加、零隐私的架构否决与延迟后果对账台账 | `veto_ledger.py` 与校准轨迹 |
+| **认知火花（Cognitive Spark）** | 人类专家否决“测试通过但结构有坑”改动时的结构化记录 | `veto-ledger record` / `distill` |
+| **认知矿石 → 结晶（Ore → Crystal）** | 从外部开源故障中挖掘并经验证提纯的工程判断先验 | 跨仓真实故障基准 |
+| **认知透镜 → 反射（Lens → Reflex）** | 软审阅直觉经证实后固化为 0-Token CI 硬门禁与沙盒探针 | `GO-AST-000..010`、`physical_oracle.py`、`exec_verifier.py` |
+
+</details>
 
 ---
 
@@ -146,7 +156,7 @@ GO OS 坚持可证伪原则：它自身的运行历史，既可以成为支持�
 
 | 模块范围 | 当前成熟度 | 开箱可执行说明 |
 | --- | --- | --- |
-| **`go-os-guard` 核心（`ast_guard`、`eval_spec`、`physical_oracle`、`veto_ledger`、`public_leak_guard`）** | **生产可用** | 纯 Python 标准库 CLI（`check-ast`、`eval-spec`、`physical-audit`、`veto-ledger`、`check-leaks`），零依赖、全量 CI 绿 |
+| **`go-os-guard` 核心（`ast_guard`、`eval_spec`、`physical_oracle`、`veto_ledger`、`public_leak_guard`）** | **Beta（`0.6.0b1`，可立即使用）** | 纯 Python 标准库 CLI（`check-ast`、`eval-spec`、`physical-audit`、`veto-ledger`、`check-leaks`），零依赖、全量 CI 绿 |
 | **`go-os-guard` `exec_verifier.py`** | **实验性** | 两级级联 + 零 `.git` 隔离沙盒探针（必须输入完整可运行仓库快照；勿用于截断 diff） |
 | **宪法模型、`v0.5.0` Schema、9 个 Skills 与 GO Society Web（`/web`）** | **奠基版本基线（`v0.5.0`）** | 8 个冻结 JSON Schema、1 入口 + 8 专业 Skills、参考 Web 应用（不声称全自动组织治理已生产完备） |
 

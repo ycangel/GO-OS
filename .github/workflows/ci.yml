@@ -37,5 +37,21 @@ jobs:
           PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-ast --repo-root packages/go_os_guard/go_os_guard --max-file-lines 1500
           PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-ast --repo-root packages/go_os_guard/tests --max-file-lines 1500
 
-      - name: Enforce zero-secret & zero-PII public leak guard on go-os-guard
-        run: PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-leaks --repo-root packages/go_os_guard
+      - name: Enforce zero-secret & zero-PII public leak guard across full repository
+        run: PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-leaks --repo-root . --allow-email angelo@pixmoving.com
+
+      - name: Smoke-test all README Quickstart live demos (including strict N0 physical-audit)
+        run: |
+          set +e
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-ast --repo-root packages/go_os_guard/examples/buggy_agent_snippet.py >/dev/null
+          test $? -eq 2 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard eval-spec --action compare --input-file packages/go_os_guard/examples/paired_eval_underpowered_hold.json --mechanism-verdict VERIFIED --independence-verdict VERIFIED >/dev/null
+          test $? -eq 2 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard eval-spec --action compare --input-file packages/go_os_guard/examples/paired_eval_demo.json --mechanism-verdict VERIFIED --independence-verdict VERIFIED >/dev/null
+          test $? -eq 0 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard physical-audit --demo-cheat >/dev/null
+          test $? -eq 2 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard physical-audit --demo-drift >/dev/null
+          test $? -eq 2 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard physical-audit --demo >/dev/null
+          test $? -eq 0 || exit 1
