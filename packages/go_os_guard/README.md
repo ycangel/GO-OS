@@ -10,7 +10,7 @@ Prompt-only rules bloat agent context and still fail silently under real coding 
 
 ---
 
-## 60-Second Live Demo (Zero Installation Required)
+## 60-Second Deterministic Walkthrough (Zero Installation Required)
 
 ```bash
 # 1. Catch 9 real AI-coding-agent bugs in <50ms (0 LLM tokens, exit code 2)

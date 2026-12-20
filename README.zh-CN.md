@@ -10,17 +10,17 @@
 > **CI（持续集成）→ CD（持续交付）→ CC（持续认知 · Continuous Cognition）**  
 > **由 [PIX Moving](https://www.pixmoving.com) 发起并在内部工程实践中使用** · **规范基线：** `v0.5.0`（**奠基版本**） · **可执行验证工具包：** [`packages/go_os_guard`](packages/go_os_guard/README.md)（`v0.6.0b1 · Beta`）
 
-[English](README.md) · [60 秒实操演示](#60-秒实操演示真抓-bug--拦住统计注水) · [工程架构](#架构持续认知工程栈) · [认知体（CC）](#从-cicd-到-cc持续认知与认知体) · [真实实证](#真实工程实证含诚实淘汰与自我修正) · [源于 PIX Moving](#源于-pix-moving-的真实工程实战) · [文档与规范](#仓库导航与-v05-权威文档)
+[English](README.md) · [60 秒可复现演示](#60-秒可复现演示真抓-bug--拦住统计注水) · [工程架构](#架构持续认知工程栈) · [认知体（CC）](#从-cicd-到-cc持续认知与认知体) · [真实实证](#真实工程实证含诚实淘汰与自我修正) · [源于 PIX Moving](#源于-pix-moving-的真实工程实战) · [文档与规范](#仓库导航与-v05-权威文档)
 
 **GO OS（Godel Organization Operating System / 哥德尔组织操作系统）** 是一套面向 AI 原生工程团队的开放 **工程验证护栏、防作弊评测工具链与组织操作系统**。
 
-市面大多数多 Agent 框架只解决“怎么让模型聊天与编排”；GO OS 聚焦真正决定自主 Agent 是持续复利还是悄悄腐化代码库的那一半硬工程：**0-Token 确定性 CI 门禁、反 Goodhart 统计与 4 层防作弊物理评测，以及把真实失败与人类否决沉淀为永久工程免疫力的可迁移「认知体（Cognitive Twin）」**。
+市面大多数多 Agent 框架只解决“怎么让模型聊天与编排”；GO OS 聚焦真正决定自主 Agent 是持续复利还是悄悄腐化代码库的那一半硬工程：**0-Token 确定性 CI 门禁、反 Goodhart 统计与 4 层防作弊物理评测，以及把真实失败与人类否决沉淀为可复用 CI 护栏的可迁移「认知体（Cognitive Twin）」**。
 
 ---
 
-## 60 秒实操演示：真抓 Bug × 拦住统计注水
+## 60 秒可复现演示：真抓 Bug × 拦住统计注水
 
-[`packages/go_os_guard`](packages/go_os_guard/README.md) 为 **100% 纯 Python 标准库（`>= 3.10`，零三方依赖）**。克隆后直接运行 3 组真实检验：
+[`packages/go_os_guard`](packages/go_os_guard/README.md) 为 **100% 纯 Python 标准库（`>= 3.10`，零三方依赖）**。克隆后直接运行 3 组验证：
 
 ```bash
 git clone https://github.com/ycangel/GO-OS.git && cd GO-OS
@@ -39,7 +39,8 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compar
   --mechanism-verdict VERIFIED --independence-verdict VERIFIED
 
 # 3. 4 层防作弊物理评测器：
-#    拒收作弊候选代码（--demo-cheat）、拒收漂移噪声宿主机（--demo-drift）、在严格 N0 ∈ [0.97, 1.03] 下复现完整验真（--demo）
+#    第 1/2 层（AST 防作弊、隐藏数值分布）真实执行，第 3 层计时采用固定种子时钟回放（deterministic-replay-fixture）
+#    以保证本机与共享 CI 在严格 N0 ∈ [0.97, 1.03] 下稳定复现（真机非隔离 CPU 实测请改用 --demo-live-cpu）
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-cheat
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-drift
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo
@@ -203,7 +204,7 @@ GO OS 坚持可证伪原则：它自身的运行历史，既可以成为支持�
 
 GO OS 不是书斋里的概念框架，而是诞生并持续淬炼于 **[PIX Moving（www.pixmoving.com）](https://www.pixmoving.com)** 的一线工程实践——一家聚焦 AI 原生移动空间、自动驾驶机器人、数字制造与具身智能的科技公司。
 
-在跨软件系统、机器人仿真、真机集成与全球运营的真实多 Agent 协同中，我们直面了静默吞异常、基准注水、Agent 假绿签收与跨会话失忆等一线顽疾，并将验证过的解法沉淀为今天开源的 `go-os-guard` 与 GO OS 架构。我们以 **Apache-2.0 / CC BY 4.0** 协议开放，欢迎全球工程团队直接拿去跑、挑刺证伪，共同建设自进化组织的开放标准。
+在跨软件系统、机器人仿真、真机集成与全球运营的真实多 Agent 协同中，我们直面了静默吞异常、基准注水、Agent 假绿签收与跨会话失忆等一线顽疾，并将验证过的解法沉淀为今天开源的 `go-os-guard` 与 GO OS 架构。我们以 **Apache-2.0 / CC BY 4.0** 协议开放，欢迎全球工程团队直接拿去跑、挑刺证伪，共同建设面向自进化组织的开放验证工具与工程实践。
 
 - **发起与工业级实践方：** **[PIX Moving — www.pixmoving.com](https://www.pixmoving.com)**
 - **公开参考应用（GO Society Alpha）：** [`https://go.pixmoving.net`](https://go.pixmoving.net) · [`/web`](web)（[Web README](web/README.md)）

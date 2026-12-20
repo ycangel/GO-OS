@@ -9,17 +9,17 @@
 > **CI (Continuous Integration) → CD (Continuous Delivery) → CC (Continuous Cognition)**  
 > **Originated and used internally at [PIX Moving](https://www.pixmoving.com)** · **Spec Baseline:** `v0.5.0` (**Foundation Release**) · **Executable Verification Kit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.6.0b1 · Beta`)
 
-[中文首页](README.zh-CN.md) · [60s Live Demo](#60-second-live-demo-catch-real-bugs--reject-benchmark-noise) · [Architecture](#architecture-the-continuous-cognition-stack) · [Cognitive Twin (CC)](#from-cicd-to-cc-continuous-cognition--the-cognitive-twin) · [Empirical Results](#empirical-reality-check-including-honest-rejections) · [Built at PIX Moving](#born-in-real-engineering-at-pix-moving) · [Docs & Specs](#repository-map--canonical-v05-documentation)
+[中文首页](README.zh-CN.md) · [60s Walkthrough](#60-second-deterministic-walkthrough-catch-real-bugs--reject-benchmark-noise) · [Architecture](#architecture-the-continuous-cognition-stack) · [Cognitive Twin (CC)](#from-cicd-to-cc-continuous-cognition--the-cognitive-twin) · [Empirical Results](#empirical-reality-check-including-honest-rejections) · [Built at PIX Moving](#born-in-real-engineering-at-pix-moving) · [Docs & Specs](#repository-map--canonical-v05-documentation)
 
 **GO OS (Gödel Organization Operating System)** is an open **verification harness, anti-cheat evaluation toolkit, and organizational runtime** for AI-native engineering teams.
 
-Most multi-agent frameworks focus on prompting and chat orchestration. GO OS tackles the harder engineering half that decides whether autonomous agents actually compound quality or silently rot your codebase: **zero-token deterministic CI guardrails, anti-Goodhart statistical & physical verification, and a portable Cognitive Twin that turns real failures and human vetoes into permanent engineering immunity**.
+Most multi-agent frameworks focus on prompting and chat orchestration. GO OS tackles the harder engineering half that decides whether autonomous agents actually compound quality or silently rot your codebase: **zero-token deterministic CI guardrails, anti-Goodhart statistical & physical verification, and a portable Cognitive Twin that turns real failures and human vetoes into reusable CI guardrails**.
 
 ---
 
-## 60-second live demo: catch real bugs & reject benchmark noise
+## 60-second deterministic walkthrough: catch real bugs & reject benchmark noise
 
-[`packages/go_os_guard`](packages/go_os_guard/README.md) is **100% pure Python stdlib (`>= 3.10`, zero third-party dependencies)**. Clone and run three real checks right now:
+[`packages/go_os_guard`](packages/go_os_guard/README.md) is **100% pure Python stdlib (`>= 3.10`, zero third-party dependencies)**. Clone and run three verification checks right now:
 
 ```bash
 git clone https://github.com/ycangel/GO-OS.git && cd GO-OS
@@ -38,7 +38,9 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compar
   --mechanism-verdict VERIFIED --independence-verdict VERIFIED
 
 # 3. 4-Layer Anti-Cheat Physical Benchmark Verifier:
-#    reject cheating code (--demo-cheat), reject noisy-host drift (--demo-drift), and verify strict N0 in [0.97, 1.03] (--demo)
+#    Layer 1 AST & Layer 2 hidden numerical checks run live; Layer 3 timing uses a seeded isolated-clock
+#    replay (`deterministic-replay-fixture`) so strict N0 in [0.97, 1.03] is deterministic on shared laptops/CI.
+#    (Pass `--demo-live-cpu` instead to benchmark your unpinned local CPU directly.)
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-cheat
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-drift
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo
@@ -202,7 +204,7 @@ Named as an organizational metaphor after [Kurt Gödel](https://en.wikipedia.org
 
 GO OS is not an armchair manifesto — it is forged in active production and R&D at **[PIX Moving (`www.pixmoving.com`)](https://www.pixmoving.com)**, a pioneer in AI-native mobility, autonomous robotics, digital manufacturing, and embodied AI systems.
 
-Running real multi-agent engineering teams across software stacks, robotics simulation, hardware integration, and global operations exposed the exact failure modes `go-os-guard` now blocks: silent exception swallowing, inflated benchmarks, premature agent sign-offs, and knowledge lost across sessions. We open-source GO OS under **Apache-2.0 / CC BY 4.0** so engineering teams worldwide can adopt, stress-test, falsify, and co-build the open standard for self-evolving organizations.
+Running real multi-agent engineering teams across software stacks, robotics simulation, hardware integration, and global operations exposed the exact failure modes `go-os-guard` now blocks: silent exception swallowing, inflated benchmarks, premature agent sign-offs, and knowledge lost across sessions. We open-source GO OS under **Apache-2.0 / CC BY 4.0** so engineering teams worldwide can adopt, stress-test, falsify, and co-build open verification tooling and practices for self-evolving organizations.
 
 - **Originator & Industry Practice:** **[PIX Moving — www.pixmoving.com](https://www.pixmoving.com)**
 - **Reference Public Surface (GO Society Alpha):** [`https://go.pixmoving.net`](https://go.pixmoving.net) · [`/web`](web) ([Web README](web/README.md))
