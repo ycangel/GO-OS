@@ -139,6 +139,7 @@ GO OS is falsifiable by design: its own operating history is evidence **for or a
 | **Fine-tuned reviewer LoRA vs. raw base model** *(honestly rejected)* | Fine-tuned LoRA hit **62.2% FPR** and lost to an untuned base model across `0.5× / 1× / 3×` cost weights | `eval_spec.py` (mandatory positive controls, Bipolar Gate, McNemar `p <= 0.05`, Pareto cost check) |
 | **Executable Verifier: full repo snapshots vs. truncated diffs** *(honest boundary)* | Cut clean false positives from **33.3% → 0.0%** on full zero-`.git` repo snapshots, **but** scored near-zero recall (`0/14–1/14`) on truncated diff hunks lacking full files/tests | `exec_verifier.py` explicitly marked **Experimental** and paired with `export_zero_git_snapshot` |
 | **Multi-instance adversarial PR review** | Caught real fail-open `NaN`/`bool` confidence bypasses, `AF_UNIX` sandbox escapes, `git archive` flag injection, and nested-package test drops before merge | Hardened directly in `go-os-guard` with full `-W error` regression tests |
+| **24h Cognition-to-Action production loop** *([Full Case Study](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md))* | One human **Cognitive Spark** codified at `09:57` was invoked 4.5h later by a peer verification agent to halt patch drift, cut **-3,164 monolith lines**, and diagnose a silent-fallback ghost bug in **1 second** | `veto_ledger.py` + `GO-AST` CI ratchets & zero-blind-spot fallback telemetry |
 
 ### Honest maturity status (what ships today vs. baseline specs)
 
@@ -204,6 +205,7 @@ Running real multi-agent engineering teams across software stacks, robotics simu
 | Path / Document | Purpose |
 | --- | --- |
 | [`packages/go_os_guard/`](packages/go_os_guard/README.md) | **Executable zero-dependency Python verification toolkit** (AST CI gate, Eval Spec, 4-Layer Physical Oracle, Cognition Ledger, Leak Guard) |
+| [`docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md`](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md) | **24h Production Case Study (EN / [中文](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.zh-CN.md))** — how one Cognitive Spark triggered a `-3,164`-line refactor and 1-sec silent-fallback diagnosis |
 | [`schemas/`](schemas/README.md) · [`v0.5 manifest`](schemas/v0.5/manifest.json) | Frozen JSON Schemas for the 8 core objects (`Mission`, `AuthorityGrant`, `Evidence`, `CognitiveEvent`, `DeliberationSession`, `LearningRecord`, `EvolutionProposal`, `CognitiveVersion`) |
 | `skills/` (`go-os-core` + 8 specialist Skills) | Directly runnable organizational design, authority-boundary, and reality-loop Skills for coding agents |
 | [`docs/INDEX.md`](docs/INDEX.md) | Canonical documentation entry point for the `v0.5.0` Foundation Release *(a software release baseline — not a legal foundation entity)* |

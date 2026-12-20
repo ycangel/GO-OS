@@ -140,6 +140,7 @@ GO OS 坚持可证伪原则：它自身的运行历史，既可以成为支持�
 | **微调审阅 LoRA vs. 裸基座模型** *(诚实淘汰)* | 微调 LoRA 误报率高达 **62.2%**，在 `0.5× / 1× / 3×` 成本权重下全面败给裸基座 | `eval_spec.py`（强制正对照、双极闸门、McNemar `p <= 0.05` 与 Pareto 成本核算） |
 | **可执行沙箱裁判：完整仓库快照 vs. 截断 Diff** *(诚实边界)* | 在完整零 `.git` 仓库快照上将清洁误报率从 **33.3% → 0.0%**，**但在无完整源码/测试的截断 Diff 片段上召回率接近 0（`0/14–1/14`）** | `exec_verifier.py` 明确标为 **实验性** 并强制配套 `export_zero_git_snapshot` |
 | **多实例对抗 PR 互审** | 合并前实锤拦截 `NaN`/`bool` 穿透、`AF_UNIX` 逃逸、`git archive` 选项注入与嵌套子包漏测 | 全部固化为 `go-os-guard` 源码与 `-W error` 回归测试 |
+| **24 小时“认知到行动”生产实录** *（[完整案例](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.zh-CN.md)）* | 一条 `09:57` 入账的人类 **认知火花**，4.5 小时后被独立验收 Agent 激活，拉停补丁惯性、净瘦老单体 **-3,164 行**，黑匣子上线 90 分钟后 **1 秒定位**静默兜底幽灵 Bug | `veto_ledger.py` + `GO-AST` 门禁与零盲区兜底遥测 |
 
 ### 诚实成熟度矩阵（哪些开箱即用，哪些处于实验/基线阶段）
 
@@ -205,6 +206,7 @@ GO OS 不是书斋里的概念框架，而是诞生并持续淬炼于 **[PIX Mov
 | 路径 / 文档 | 用途 |
 | --- | --- |
 | [`packages/go_os_guard/`](packages/go_os_guard/README.md) | **零依赖可执行 Python 验证工具包**（AST CI 门禁、反作弊统计与物理评测、认知账本、防泄露扫描） |
+| [`docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.zh-CN.md`](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.zh-CN.md) | **24 小时生产实战案例（中文 / [EN](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md)）**——一条人类认知火花如何触发 `-3,164` 行重构与 1 秒抓出静默兜底 Bug |
 | [`schemas/`](schemas/README.md) · [`v0.5 Manifest`](schemas/v0.5/manifest.json) | 8 个冻结核心 Runtime Objects 的 JSON Schema（`Mission`、`AuthorityGrant`、`Evidence`、`CognitiveEvent`、`DeliberationSession`、`LearningRecord`、`EvolutionProposal`、`CognitiveVersion`） |
 | `skills/`（`go-os-core` + 8 个专业 Skills） | 可直接接入编码 Agent 的组织设计、授权边界与现实反馈闭环 Skills |
 | [`docs/INDEX.md`](docs/INDEX.md) | `v0.5.0` **奠基版本**权威文档总入口 *（“奠基版本”为软件基线阶段名，不表示注册任何基金会或法律实体）* |
