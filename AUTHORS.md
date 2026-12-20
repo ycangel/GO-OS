@@ -13,16 +13,22 @@ Role in GO OS: originator, founding maintainer, human steward, and product and o
 Practice background: GO OS grew out of and continues to be tested against
 Angelo's experience leading a complex organization of hundreds spanning R&D,
 marketing, manufacturing, cross-border collaboration and physical-world
-operations. Through that work, he continues to experiment with, validate and
+operations at [PIX Moving](https://www.pixmoving.com). Through that work, he continues to experiment with, validate and
 evolve new ways of organizing under real operating conditions.
 
 Accountability: approves publication and governance changes, defines purpose and constitutional boundaries, and retains human responsibility for project decisions.
 
-## 灌木丛 (Guanmucong)
+## 灌木丛 (Guanmucong · GPT)
 
 AI Collaborator
 
-Role in GO OS: reasoning partner, framework synthesizer, skill-system co-designer and documentation collaborator.
+Role in GO OS: foundational reasoning partner, organizational-theory synthesizer, skill-system co-designer and `v0.5` specification collaborator.
+
+## 反重力 (Antigravity · Gemini)
+
+AI Collaborator
+
+Role in GO OS: engineering verification harness (`packages/go_os_guard`), Continuous Cognition (`CC`) & Cognitive Twin architecture collaborator, anti-cheat statistical/physical evaluation and CI guardrail builder.
 
 The AI Collaborator credit recognizes substantial reasoning, synthesis and implementation assistance. It does not confer legal personhood, ownership, governance authority or accountable-maintainer status.
 
@@ -36,4 +42,4 @@ The complete contribution record is maintained in the Git history. Future contri
 
 ## Current documentation baseline
 
-The current repository baseline is `v0.5.0`. Canonical documentation and the distinction between current and historical material are maintained in [`docs/INDEX.md`](docs/INDEX.md).
+The current repository baseline is `v0.5.0` alongside the executable `packages/go_os_guard` verification toolkit. Canonical documentation and the distinction between current and historical material are maintained in [`docs/INDEX.md`](docs/INDEX.md).
