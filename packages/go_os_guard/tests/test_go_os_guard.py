@@ -391,6 +391,17 @@ def good_mock():
         pkg_root = Path(__file__).resolve().parent.parent
         self.assertEqual(scan_repository(pkg_root), [])
 
+        # Confirm TS/SQL extensions are scanned by scan_repository & WWW-Authenticate challenge is not a false positive.
+        fake_bearer = "Bearer " + "eyJhbGciOiJIUzI1NiJ9" + ".payload123"
+        self.assertEqual([f["rule"] for f in scan_text(fake_bearer)], ["secret_token"])
+        self.assertEqual(scan_text('WWW-Authenticate: Bearer resource_metadata="https://example.com"'), [])
+        with tempfile.TemporaryDirectory() as td_ext:
+            p_ext = Path(td_ext)
+            (p_ext / "app.ts").write_text(f"export const tok = '{fake_tok}';\n", encoding="utf-8")
+            (p_ext / "init.sql").write_text(f"-- host {fake_ip}\n", encoding="utf-8")
+            ext_findings = scan_repository(p_ext)
+            self.assertEqual({f["source"] for f in ext_findings}, {"app.ts", "init.sql"})
+
         with tempfile.TemporaryDirectory() as td:
             lp = Path(td) / "vetoes.jsonl"
             v1 = record_human_veto(

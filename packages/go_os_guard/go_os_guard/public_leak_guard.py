@@ -15,7 +15,7 @@ from typing import Any, Sequence
 
 _FORBIDDEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("personal_home_path", re.compile(r"(?:/Users/[A-Za-z0-9._-]+/|/home/[A-Za-z0-9._-]+/|C:\\\\Users\\\\[A-Za-z0-9._-]+\\\\)")),
-    ("secret_token", re.compile(r"(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._-]{16,})")),
+    ("secret_token", re.compile(r"(?:sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|gho_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|Bearer\s+(?=[A-Za-z0-9._-]*[0-9A-Z.])[A-Za-z0-9._-]{16,}(?!\s*=))")),
     ("private_key_header", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----")),
     ("non_example_email", re.compile(r"\b[A-Za-z0-9._%+-]+@(?!example\.com\b|example\.org\b|users\.noreply\.github\.com\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
 )
@@ -25,6 +25,7 @@ _ALLOWED_IPV4_PREFIXES = ("127.", "0.0.0.0", "192.0.2.", "198.51.100.", "203.0.1
 
 _SCAN_EXTS = frozenset({
     ".py", ".md", ".json", ".jsonl", ".yml", ".yaml", ".toml", ".txt", ".sh",
+    ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".sql",
 })
 _SKIP_DIRS = frozenset({
     ".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".state", ".venv", "venv", "node_modules", "build", "dist",
