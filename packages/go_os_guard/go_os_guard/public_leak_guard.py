@@ -62,19 +62,23 @@ def scan_text(
     *,
     source: str = "<memory>",
     extra_forbidden_terms: Sequence[str] = (),
+    allowed_emails: Sequence[str] = (),
 ) -> list[dict[str, Any]]:
     """Scan text for leaked secrets, personal paths, real IPs, emails, or custom forbidden terms."""
     findings: list[dict[str, Any]] = []
     custom_terms = [str(t).strip() for t in (extra_forbidden_terms or ()) if str(t).strip()]
+    allowed_email_set = {str(e).strip().lower() for e in (allowed_emails or ()) if str(e).strip()}
     for lineno, line in enumerate(text.splitlines(), start=1):
         for label, pat in _FORBIDDEN_PATTERNS:
-            m = pat.search(line)
-            if m:
+            for m in pat.finditer(line):
+                matched = m.group(0)
+                if label == "non_example_email" and matched.lower() in allowed_email_set:
+                    continue
                 findings.append({
                     "source": source,
                     "line": lineno,
                     "rule": label,
-                    "match": m.group(0),
+                    "match": matched,
                 })
         for ip_m in _IPV4_RE.finditer(line):
             if _is_disallowed_ip(ip_m):
@@ -101,6 +105,7 @@ def scan_repository(
     repo_root: Path,
     *,
     extra_forbidden_terms: Sequence[str] = (),
+    allowed_emails: Sequence[str] = (),
 ) -> list[dict[str, Any]]:
     """Scan source/config/doc files in `repo_root` (fail-closed on missing target; skips symlinks)."""
     root = Path(repo_root).expanduser().resolve()
@@ -129,5 +134,12 @@ def scan_repository(
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        findings.extend(scan_text(text, source=rel, extra_forbidden_terms=extra_forbidden_terms))
+        findings.extend(
+            scan_text(
+                text,
+                source=rel,
+                extra_forbidden_terms=extra_forbidden_terms,
+                allowed_emails=allowed_emails,
+            )
+        )
     return findings
