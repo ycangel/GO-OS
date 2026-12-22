@@ -4,6 +4,17 @@ All notable changes to GO OS are documented here.
 
 ## Unreleased
 
+### Self-Evolving Agent Harness (`go-os-guard v0.7.0b1` · `Gen-18` Milestone — 2026-12-22)
+
+- Shipped `go_os_guard.harness` (100% pure Python stdlib, 0 third-party dependencies), containing the 4 runtime primitives proven by our first statistically significant, zero-sealed-regression autonomous harness promotion (`Gen-18`: strict `pass^3` `67.5% → 77.5%` [`+10.0 pp`], trial pass `73.3% → 82.5%`, `6 wins / 0 losses` [`McNemar p = 0.03125`], `0` sealed holdout regressions, `0.0%` unsolvable FDR):
+  - `edge_probe.py`: confined offline Python edge-case self-probe (AST import firewall, frozen `sys.addaudithook` closures, zero-`.git`/`.env`/protected-file isolation, `rlimit` caps, optional Docker `--network=none` runner).
+  - `harness_guards.py`: spec-contract checklist pre-submit gate, 3x/2-step oscillation loop breaker, and Probe-First budget/setup-error auto-repair guard.
+  - `transactional_checkpoint.py`: binary-safe atomic best-green workspace snapshot and automatic rollback on dirty/unverified termination.
+  - `monotonic_rescue.py`: zero-LLM-judge strictly monotonic failure-rescue gate preserving `0.0%` unsolvable FDR.
+  - `path_guard.py`: fail-closed path normalization, traversal guard, and glob overlap detection.
+- Added `<500 ms` zero-token live CLI demo (`go-os-guard harness-demo`) and standalone `-W error` regression test suite (`packages/go_os_guard/tests/test_harness_gen18.py`).
+- Published bilingual case study (`docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.md` & `.zh-CN.md`) documenting all 18 generations, 17 honest rejections, and the upcoming compact 12B real-repo Architectural Taste Critic (`L2`).
+
 ### Deployment record
 
 - Recorded the active self-hosted GO Society public origin at

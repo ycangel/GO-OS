@@ -7,22 +7,27 @@
 
 [![CI](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Python 3.10+ · Zero Dependencies](https://img.shields.io/badge/go--os--guard-Python_3.10%2B_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
+[![Python 3.10+ · Zero Dependencies](https://img.shields.io/badge/go--os--guard-v0.7.0b1_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
 [![Originated by PIX Moving](https://img.shields.io/badge/Originated_by-PIX_Moving_(pixmoving.com)-111827.svg)](https://www.pixmoving.com)
 
-[中文首页](README.zh-CN.md) · [1-Paste Agent Setup](#bring-your-own-agent) · [60s Walkthrough](#deterministic-walkthrough) · [Full-Stack RSI at PIX Moving](#full-stack-rsi) · [Empirical Reality Check](#empirical-reality-check-including-honest-rejections) · [Docs & Specs](#repository-map--canonical-v05-documentation)
+[中文首页](README.zh-CN.md) · [⚡ What's New (`Gen-18`)](#gen18-milestone) · [1-Paste Agent Setup](#bring-your-own-agent) · [60s Walkthrough](#deterministic-walkthrough) · [Full-Stack RSI at PIX Moving](#full-stack-rsi) · [Empirical Reality Check](#empirical-reality-check-including-honest-rejections) · [Docs & Specs](#repository-map--canonical-v05-documentation)
 
 </div>
 
 > **Your agents already write code, run simulations, and audit CAD assemblies. Who stops them from faking green tests, inflating benchmarks `3.6×`, or sneaking `except Exception: pass` into `main`?**
 >
-> **GO OS (Gödel Organization Operating System)** adds the missing third loop after `CI → CD`: **CC (Continuous Cognition)** — zero-dependency deterministic CI guardrails ([`packages/go_os_guard`](packages/go_os_guard/README.md), `v0.6.0b1 · Beta`), anti-cheat statistical & physical evaluation, and a portable **Cognitive Twin** that turns real failures and human vetoes into reusable CI guardrails.
+> **GO OS (Gödel Organization Operating System)** adds the missing third loop after `CI → CD`: **CC (Continuous Cognition)** — zero-dependency deterministic CI guardrails & **Gen-18 self-evolving agent harness primitives** ([`packages/go_os_guard`](packages/go_os_guard/README.md), `v0.7.0b1 · Beta`), anti-cheat statistical & physical evaluation, and a portable **Cognitive Twin** that turns real failures and human vetoes into reusable CI guardrails.
+
+<a id="gen18-milestone"></a>
+
+> **⚡ New in `go-os-guard v0.7.0b1` — First Statistically Proven Self-Evolving Agent Harness (`Gen-18`)**  
+> After **18 generations and 17 honest rejections** across 45 hard multi-file tasks (`138` trials/eval), GO OS's autonomous harness loop cleared its strict paired statistical gate: **`pass^3` `67.5% → 77.5%` (`+10.0 pp`)**, **trial pass `73.3% → 82.5%`**, **`6 wins / 0 losses` (`McNemar p = 0.03125`)**, **`0` sealed unseen holdout regressions**, and **`0.0%` unsolvable FDR (`18/18` abstentions)**. All 4 winning zero-dependency Python primitives (`edge_probe`, `harness_guards`, `transactional_checkpoint`, `monotonic_rescue`) ship today — run `python3 -m go_os_guard harness-demo` in `<500 ms` or read the [**Full Gen-18 Case Study**](docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.md).
 
 <p align="center">
   <a href="assets/go-os-overview.svg"><img src="assets/go-os-overview.svg" width="100%" alt="GO OS Continuous Cognition Architecture Overview"></a>
 </p>
 
-> **Originated and used internally at [PIX Moving](https://www.pixmoving.com)** · **Spec Baseline:** `v0.5.0` (**Foundation Release**) · **Executable Verification Kit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.6.0b1 · Beta`)
+> **Originated and used internally at [PIX Moving](https://www.pixmoving.com)** · **Spec Baseline:** `v0.5.0` (**Foundation Release**) · **Executable Verification & Harness Kit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.7.0b1 · Beta`)
 
 ---
 
@@ -73,6 +78,11 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard eval-spec --action compar
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-cheat
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-drift
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo
+
+# 4. Gen-18 Self-Evolving Agent Harness Live Demo (<500ms, 0 LLM tokens):
+#    Blocks sandbox escape & protected-file read, extracts spec contracts, atomically rolls back
+#    late-step sabotage, and verifies strictly monotonic failure-rescue (0% unsolvable FDR)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard harness-demo
 ```
 
 **Install locally (`PEP 668`-safe on Ubuntu 24.04 / Debian 12 / macOS):**
@@ -153,12 +163,14 @@ GO OS is falsifiable by design: its own operating history is evidence **for or a
 | **Executable Verifier: full repo snapshots vs. truncated diffs** *(honest boundary)* | Cut clean false positives from **33.3% → 0.0%** on full zero-`.git` repo snapshots, **but** scored near-zero recall (`0/14–1/14`) on truncated diff hunks lacking full files/tests | `exec_verifier.py` explicitly marked **Experimental** and paired with `export_zero_git_snapshot` |
 | **Multi-instance adversarial PR review** | Caught real fail-open `NaN`/`bool` confidence bypasses, `AF_UNIX` sandbox escapes, `git archive` flag injection, and nested-package test drops before merge | Hardened directly in `go-os-guard` with full `-W error` regression tests |
 | **24h Cognition-to-Action production loop** *([Full Case Study](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md))* | One human **Cognitive Spark** codified at `09:57` was invoked 4.5h later by a peer verification agent to halt patch drift, cut **-3,164 monolith lines**, and diagnose a silent-fallback ghost bug in **1 second** | `veto_ledger.py` + `GO-AST` CI ratchets & zero-blind-spot fallback telemetry |
+| **18-Generation Autonomous Harness Evolution (`Gen-18`)** *([Full Case Study](docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.md))* | Honestly rejected 17 generations (including `Gen-17` at `p = 1.0`, triggering Rule A3 stop-patching); `Gen-18` lifted strict `pass^3` **`67.5% → 77.5%` (`+10.0 pp`)**, trial pass **`73.3% → 82.5%`**, **`6 wins / 0 losses` (`p = 0.03125`)**, **`0` sealed regressions**, **`0.0%` unsolvable FDR** | `go_os_guard.harness` (`edge_probe`, `harness_guards`, `transactional_checkpoint`, `monotonic_rescue`) |
 
 ### Honest maturity status (what ships today vs. baseline specs)
 
 | Area | Status | What You Can Run Right Now |
 | --- | --- | --- |
-| **`go-os-guard` Core (`ast_guard`, `eval_spec`, `physical_oracle`, `veto_ledger`, `public_leak_guard`)** | **Beta (`0.6.0b1`, Usable Today)** | Pure Python stdlib CLI (`check-ast`, `eval-spec`, `physical-audit`, `veto-ledger`, `check-leaks`), zero dependencies, full CI green |
+| **`go-os-guard` Core & `Gen-18` Harness Kit (`ast_guard`, `eval_spec`, `physical_oracle`, `veto_ledger`, `public_leak_guard`, `harness/`)** | **Beta (`0.7.0b1`, Usable Today)** | Pure Python stdlib CLI (`check-ast`, `eval-spec`, `physical-audit`, `harness-demo`, `veto-ledger`, `check-leaks`), zero dependencies, full CI green |
+| **Compact 12B Architectural Taste Critic (`L2`)** | **Pre-Training Audit Gate (Coming Next)** | 100% real multi-language PR architectural revision pools undergoing adversarial zero-shortcut audits (`0` wasted GPU hours on synthetic cost-ties) prior to sealed `v0.6` graduation |
 | **`go-os-guard` `exec_verifier.py`** | **Experimental** | Two-Tier Cascade + zero-`.git` isolated probe sandbox (requires full runnable repo snapshots; do not run on truncated diffs) |
 | **Constitutional Core, Schemas (`v0.5.0`), 9 Skills & GO Society Web (`/web`)** | **Foundation Baseline (`v0.5.0`)** | 8 frozen JSON Schemas, 1 gateway + 8 specialist Skills, reference Web app with partial runtime coverage (autonomous org governance not claimed) |
 
@@ -196,7 +208,8 @@ Human Purpose + Machine Agency + Reality Feedback → Self-Evolving Organization
 
 | Path / Document | Purpose |
 | --- | --- |
-| [`packages/go_os_guard/`](packages/go_os_guard/README.md) | **Executable zero-dependency Python verification toolkit** (`v0.6.0b1` — AST CI gate, Eval Spec, 4-Layer Physical Oracle, Cognition Ledger, Leak Guard) |
+| [`packages/go_os_guard/`](packages/go_os_guard/README.md) | **Executable zero-dependency Python verification & Gen-18 harness toolkit** (`v0.7.0b1` — AST CI gate, Gen-18 Harness Primitives, Eval Spec, 4-Layer Physical Oracle, Cognition Ledger, Leak Guard) |
+| [`docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.md`](docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.md) | **Gen-18 Self-Evolving Harness Case Study (EN / [中文](docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.zh-CN.md))** — 18 generations, 17 honest rejections, `+10.0 pp pass^3` (`p = 0.03125`, 0 sealed regressions) |
 | [`docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md`](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md) | **24h Production Case Study (EN / [中文](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.zh-CN.md))** — how one Cognitive Spark triggered a `-3,164`-line refactor and 1-sec silent-fallback diagnosis |
 | [`schemas/`](schemas/README.md) · [`v0.5 manifest`](schemas/v0.5/manifest.json) | Frozen JSON Schemas for the 8 core objects (`Mission`, `AuthorityGrant`, `Evidence`, `CognitiveEvent`, `DeliberationSession`, `LearningRecord`, `EvolutionProposal`, `CognitiveVersion`) |
 | `skills/` (`go-os-core` + 8 specialist Skills) | Directly runnable organizational design, authority-boundary, and reality-loop Skills for coding agents |

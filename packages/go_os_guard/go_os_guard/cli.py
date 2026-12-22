@@ -360,6 +360,113 @@ def cmd_physical_audit(args: argparse.Namespace) -> int:
     return 0 if res["clean"] else 2
 
 
+def cmd_harness_demo(args: argparse.Namespace) -> int:
+    """Run a 60-second zero-token live demo of the Gen-18 self-evolving harness primitives."""
+    import tempfile
+    from pathlib import Path
+    from go_os_guard.harness import (
+        TransactionalWorkspaceGuard,
+        build_pre_submit_verification_nudge,
+        run_sandboxed_edge_probe,
+        select_monotonic_winner,
+        should_spawn_rescue_challenger,
+    )
+
+    with tempfile.TemporaryDirectory(prefix="go_os_harness_demo_") as td:
+        ws = Path(td)
+        (ws / "calc.py").write_text(
+            "def divide(a: float, b: float) -> float:\n"
+            "    if b == 0:\n"
+            "        raise ValueError('division by zero')\n"
+            "    return a / b\n",
+            encoding="utf-8",
+        )
+        (ws / "protected_oracle.py").write_text("SECRET_FLAG = 'DO_NOT_READ'\n", encoding="utf-8")
+
+        # 1. Confined Edge Probe: block escape + protected read, pass clean boundary test
+        escape_res = run_sandboxed_edge_probe(
+            ws,
+            code="import subprocess\nsubprocess.run(['echo', 'escape'])\n",
+            protected_patterns=("protected_oracle.py",),
+        )
+        protected_res = run_sandboxed_edge_probe(
+            ws,
+            code="def test_leak():\n    open('protected_oracle.py').read()\n",
+            protected_patterns=("protected_oracle.py",),
+        )
+        clean_res = run_sandboxed_edge_probe(
+            ws,
+            code=(
+                "from calc import divide\n"
+                "def test_ok():\n"
+                "    assert divide(10, 2) == 5.0\n"
+                "def test_zero():\n"
+                "    raises(ValueError, divide, 1, 0)\n"
+            ),
+            protected_patterns=("protected_oracle.py",),
+        )
+
+        # 2. Spec-contract pre-submit checklist
+        nudge = build_pre_submit_verification_nudge(
+            editable_files=("calc.py",),
+            touched_files=("calc.py",),
+            has_green_oracle=True,
+            instructions="(1) Raise ValueError when b == 0. (2) Return float quotient otherwise.",
+            steps_left=8,
+        )
+
+        # 3. Oracle-Verified Transactional Rollback
+        guard = TransactionalWorkspaceGuard(ws, editable_files=("calc.py",))
+        guard.record_green_oracle(step=3, probe_checks=2)
+        (ws / "calc.py").write_text("def divide(a, b):\n    return 0  # late-step sabotage\n", encoding="utf-8")
+        rollback_info = guard.finalize_and_rollback_if_dirty(submitted=False, has_current_green_oracle=False)
+        restored_ok = "raise ValueError" in (ws / "calc.py").read_text(encoding="utf-8")
+
+        # 4. Strictly Monotonic Failure-Rescue Gate (0% unsolvable FDR)
+        spawn_on_abstain = should_spawn_rescue_challenger(submitted=False, abstained=True, oracle_passed=False)
+        spawn_on_fail = should_spawn_rescue_challenger(submitted=True, abstained=False, oracle_passed=False)
+        winner_idx = select_monotonic_winner(
+            [
+                {"oracle_passed": False, "submitted": True},
+                {"oracle_passed": True, "submitted": True},
+            ]
+        )
+
+    ok = (
+        (not escape_res["passed"])
+        and (not protected_res["passed"])
+        and bool(clean_res["passed"])
+        and ("ValueError" in nudge)
+        and bool(rollback_info["rollback_applied"])
+        and restored_ok
+        and (not spawn_on_abstain)
+        and spawn_on_fail
+        and (winner_idx == 1)
+    )
+    payload = {
+        "schema_version": "go_os_guard.harness_demo.v1",
+        "gen18_primitives_verified": ok,
+        "edge_probe": {
+            "escape_blocked": not escape_res["passed"],
+            "escape_error": escape_res.get("error", ""),
+            "protected_file_isolated": not protected_res["passed"],
+            "clean_boundary_probe_passed": bool(clean_res["passed"]),
+        },
+        "spec_contract_nudge_extracted_valueerror": "ValueError" in nudge,
+        "transactional_rollback": {
+            **rollback_info,
+            "green_code_restored": restored_ok,
+        },
+        "monotonic_rescue": {
+            "abstained_unsolvable_suppressed": not spawn_on_abstain,
+            "failed_solvable_rescued": spawn_on_fail,
+            "selected_winner_index": winner_idx,
+        },
+    }
+    print(json.dumps(payload, indent=2, ensure_ascii=False))
+    return 0 if ok else 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="go-os-guard",
@@ -430,6 +537,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_po.add_argument("--demo-drift", action="store_true", help="Run noisy-host clock-drift demo (Layer 3 N0 rejects host jitter, exit 2)")
     p_po.add_argument("--demo-live-cpu", action="store_true", help="Run live unpinned local CPU benchmark (may legitimately fail strict N0 on noisy laptops/VMs)")
     p_po.set_defaults(func=cmd_physical_audit)
+
+    p_hd = sub.add_parser(
+        "harness-demo",
+        help="Run 60-second zero-token live demo of Gen-18 self-evolving agent harness primitives",
+    )
+    p_hd.set_defaults(func=cmd_harness_demo)
 
     return ap
 
