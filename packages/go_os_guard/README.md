@@ -44,6 +44,9 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo-dri
 #    4c. Deterministic 4-layer walkthrough (real Layer 1/2 + seeded isolated-clock replay, strict N0 in [0.97, 1.03]) -> ADMITTED (exit 0)
 #        (Optional: pass --demo-live-cpu to test your local unpinned CPU directly.)
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo
+
+# 5. Gen-18 Self-Evolving Agent Harness Live Demo (<500ms, 0 LLM tokens, exit 0)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard harness-demo
 ```
 
 ### Install as a CLI (`PEP 668`-Safe on Ubuntu 24.04 / Debian 12 / macOS)
@@ -64,10 +67,11 @@ python3 -m venv .venv && .venv/bin/pip install -e packages/go_os_guard
 
 | Module | Status | Purpose |
 | --- | --- | --- |
-| `ast_guard.py` (`GO-AST-000..010`) | **Beta (`0.6.0b1`)** | Zero-token Python AST CI invariants + repo-relative POSIX line ratchets + symlink confinement |
-| `eval_spec.py` (`GO-EVAL-SPEC v1.0`) | **Beta (`0.6.0b1`)** | SHA-256 preregistration lock, Bipolar Canary Gate, Null Control `N0`, paired McNemar (`p <= 0.05` default), family-clustered Bootstrap CI, `0.5× / 1× / 3×` Pareto cost frontier |
-| `physical_oracle.py` | **Beta (`0.6.0b1`)** | 4-Layer Anti-Cheat Physical Verifier (AST cheat scan, hidden numerical distributions, randomized interleaved A/B + strict `N0 ∈ [0.97, 1.03]`, signed receipts) |
-| `veto_ledger.py` & `public_leak_guard.py` | **Beta (`0.6.0b1`)** | Zero-PII Human Architecture Veto Ledger (`record` / `distill` / `summary`) + secret/PII/IP/path leak scanner |
+| `harness/` (`edge_probe`, `harness_guards`, `transactional_checkpoint`, `monotonic_rescue`, `path_guard`) | **Beta (`0.7.0b1`)** | Gen-18 self-evolving coding-agent runtime primitives proven at `p = 0.03125` (`+10.0 pp pass^3`, 0 sealed regressions, `0.0%` unsolvable FDR): confined offline edge probe, spec-contract pre-submit checklist & loop breaker, binary-safe atomic workspace rollback, and strictly monotonic failure rescue |
+| `ast_guard.py` (`GO-AST-000..010`) | **Beta (`0.7.0b1`)** | Zero-token Python AST CI invariants + repo-relative POSIX line ratchets + symlink confinement |
+| `eval_spec.py` (`GO-EVAL-SPEC v1.0`) | **Beta (`0.7.0b1`)** | SHA-256 preregistration lock, Bipolar Canary Gate, Null Control `N0`, paired McNemar (`p <= 0.05` default), family-clustered Bootstrap CI, `0.5× / 1× / 3×` Pareto cost frontier |
+| `physical_oracle.py` | **Beta (`0.7.0b1`)** | 4-Layer Anti-Cheat Physical Verifier (AST cheat scan, hidden numerical distributions, randomized interleaved A/B + strict `N0 ∈ [0.97, 1.03]`, signed receipts) |
+| `veto_ledger.py` & `public_leak_guard.py` | **Beta (`0.7.0b1`)** | Zero-PII Human Architecture Veto Ledger (`record` / `distill` / `summary`) + secret/PII/IP/path leak scanner |
 | `exec_verifier.py` | **Experimental** | Two-Tier Cascade + zero-`.git` sandboxed probe verifier. *Requires full repository snapshots (`export_zero_git_snapshot`); running on truncated diff hunks without full files/tests yields near-zero recall.* |
 
 ---

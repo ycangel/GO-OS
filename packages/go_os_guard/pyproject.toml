@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "go-os-guard"
-version = "0.6.0b1"
-description = "Zero-dependency Python AST invariants, executable skeptical verifier, anti-Goodhart statistical eval gate, and human architecture veto ledger for self-evolving AI engineering teams."
+version = "0.7.0b1"
+description = "Zero-dependency Python AST invariants, Gen-18 self-evolving agent harness primitives, anti-Goodhart statistical eval gate, 4-layer physical oracle, and human architecture veto ledger."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"

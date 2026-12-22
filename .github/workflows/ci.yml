@@ -55,3 +55,5 @@ jobs:
           test $? -eq 2 || exit 1
           PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard physical-audit --demo >/dev/null
           test $? -eq 0 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard harness-demo >/dev/null
+          test $? -eq 0 || exit 1
