@@ -39,6 +39,9 @@ _SCRIPT_SETUP_ERROR_RE = re.compile(
     r"(?:^|\n)(?:ImportError|ModuleNotFoundError|SyntaxError|IndentationError|TabError)\s*:",
     re.M,
 )
+_TIMEOUT_ERROR_RE = re.compile(r"(?:^|\n)(?:TimeoutError|subprocess\.TimeoutExpired)\s*:", re.M)
+_PROBE_LOCAL_NAME_ERROR_RE = re.compile(r"(?:^|\n)(?:NameError|UnboundLocalError)\s*:", re.M)
+_TB_FILE_RE = re.compile(r'File "([^"]+)", line \d+')
 
 _COMMIT_SHA_INPUT_RE = re.compile(r"^[A-Za-z0-9._/@^{}~-]+$")
 _FULL_HEX_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
@@ -219,11 +222,22 @@ def _now_iso() -> str:
 
 
 def classify_probe_execution(returncode: int, stderr: str) -> str:
-    """Distinguish script setup/import typos from real runtime observations."""
+    """Distinguish valid runtime observations from OOM/signals, timeouts, empty crashes, and script setup typos."""
     if returncode == 0:
         return "VALID_PROBE_OBSERVATION"
-    if _SCRIPT_SETUP_ERROR_RE.search(stderr or ""):
+    if returncode < 0 or returncode >= 128:
+        return "SIGNAL_OR_OOM_TERMINATION"
+    err = (stderr or "").strip()
+    if returncode == 124 or _TIMEOUT_ERROR_RE.search(err):
+        return "TIMEOUT"
+    if _SCRIPT_SETUP_ERROR_RE.search(err):
         return "SCRIPT_SETUP_ERROR"
+    if not err:
+        return "INFRA_OR_EMPTY_FAILURE"
+    if _PROBE_LOCAL_NAME_ERROR_RE.search(err):
+        tb_files = _TB_FILE_RE.findall(err)
+        if tb_files and Path(tb_files[-1]).name.startswith("probe_"):
+            return "SCRIPT_SETUP_ERROR"
     return "RUNTIME_ERROR_OBSERVATION"
 
 

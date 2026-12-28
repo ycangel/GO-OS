@@ -1,0 +1,57 @@
+{
+  "description": "Demonstrates 5-bucket 3-proof failure attribution (catching C02 filtered_out & C04 undecided->error forced blame = 50/100) AND Dual-Mix Simpson's paradox reversal (+2.0 actual target mix vs -2.0 fixed standardized mix, isolating novel_construction_zone).",
+  "standardized_mix": {
+    "weak_interaction": 0.25,
+    "strong_interaction": 0.75
+  },
+  "records": [
+    {
+      "clip_id": "C01",
+      "pre_decision_stratum": "weak_interaction",
+      "net_correction_delta": 4.0,
+      "evidence_complete": true,
+      "proof_pre_decision_state": true,
+      "proof_candidate_in_pool": true,
+      "proof_dominant_pre_divergence": true,
+      "claimed_bucket": "verified_ranking_error"
+    },
+    {
+      "clip_id": "C02",
+      "pre_decision_stratum": "weak_interaction",
+      "net_correction_delta": 4.0,
+      "evidence_complete": true,
+      "proof_pre_decision_state": true,
+      "feasible_candidates_post_gen": 3,
+      "feasible_candidates_post_filter": 0,
+      "claimed_bucket": "missing_candidate"
+    },
+    {
+      "clip_id": "C03",
+      "pre_decision_stratum": "weak_interaction",
+      "net_correction_delta": 4.0,
+      "evidence_complete": true,
+      "proof_pre_decision_state": true,
+      "ego_choice_justified": true,
+      "claimed_bucket": "justified_choice"
+    },
+    {
+      "clip_id": "C04",
+      "pre_decision_stratum": "strong_interaction",
+      "net_correction_delta": -4.0,
+      "evidence_complete": true,
+      "proof_pre_decision_state": true,
+      "proof_candidate_in_pool": true,
+      "proof_dominant_pre_divergence": false,
+      "depends_on_post_divergence_interaction": true,
+      "claimed_bucket": "verified_ranking_error"
+    },
+    {
+      "clip_id": "C05",
+      "pre_decision_stratum": "novel_construction_zone",
+      "net_correction_delta": -1.0,
+      "evidence_complete": false,
+      "proof_pre_decision_state": false,
+      "claimed_bucket": "insufficient_evidence"
+    }
+  ]
+}

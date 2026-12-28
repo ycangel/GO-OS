@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Python 3.10+ · 零依赖](https://img.shields.io/badge/go--os--guard-v0.7.0b1_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
+[![Python 3.10+ · 零依赖](https://img.shields.io/badge/go--os--guard-v0.8.0_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
 [![由 PIX Moving 发起](https://img.shields.io/badge/Originated_by-PIX_Moving_(pixmoving.com)-111827.svg)](https://www.pixmoving.com)
 
 [English](README.md) · [⚡ 最新里程碑（`Gen-18`）](#gen18-milestone) · [一句话接入你的 Agent](#bring-your-own-agent) · [60 秒可复现演示](#deterministic-walkthrough) · [软硬件与工业设计 RSI 实战](#full-stack-rsi) · [真实实证](#真实工程实证含诚实淘汰与自我修正) · [文档与规范](#仓库导航与-v05-权威文档)
@@ -16,7 +16,16 @@
 
 > **你的 Agent 已经能写代码、跑仿真、审机械结构了——但谁来拦住它们“写假绿单测、把加速比注水成 `3.6×`、往主干悄悄塞 `except Exception: pass`”？**
 >
-> **GO OS（哥德尔组织操作系统）** 补上 `CI → CD` 之后的第三条闭环 **CC（持续认知 · Continuous Cognition）**：零依赖确定性 CI 门禁与 **`Gen-18` 自进化 Agent Harness 原语**（[`packages/go_os_guard`](packages/go_os_guard/README.md)，`v0.7.0b1 · Beta`）、防作弊统计与物理验真工具链，以及把真实踩坑和人类否决沉淀为可复用 CI 护栏的「**认知体（Cognitive Twin）**」。
+> **GO OS（哥德尔组织操作系统）** 补上 `CI → CD` 之后的第三条闭环 **CC（持续认知 · Continuous Cognition）**：零依赖确定性 CI 门禁、**防作弊预登记与自主拆脚手架（Scaffolding Sunset）闸门**、**`Gen-18` 自进化 Agent Harness 原语**（[`packages/go_os_guard`](packages/go_os_guard/README.md)，`v0.8.0`），以及把真实踩坑和人类否决沉淀为可复用 CI 护栏的「**认知体（Cognitive Twin）**」。
+
+<a id="v080-release"></a>
+
+> **🚀 `go-os-guard v0.8.0` 正式更新 — 反过度工程化与防作弊评测内核（零三方依赖）**  
+> 面向多 Agent 真实失效模式的四个确定性工程闸门，零三方依赖，60 秒本地可复现：
+> 1. **自主拆脚手架 / 拐杖消融（`go-os-guard sunset`）**：基于加密锁定的留一法消融（`TOST` 等效 / 零回归），在给定样本与预设阈值下产出 `DROP_CANDIDATE`（拆除候选）结论；若拆除会破坏关键用例则硬性 `VETO_KEEP`。
+> 2. **SHA-256 预登记锁 + 强简单基线（`A3`）防绕过（`go-os-guard eval-spec`）**：堵住“双臂同时删难题”“换模型指纹”“种子别名”和“只赢弱基线 `A0` 却打不过简单强基线 `A3`”的伪提升。
+> 3. **5 桶三证失败归因与双口径防辛普森反转（`go-os-guard attribution-check`）**：拆清“被筛除（`filtered_out`）”与“生成池无解（`generator_gap`）”，量化每百例未决误判率，在可比层上检查比例漂移导致的辛普森反转，并核验调用方提供的决策前不变性字段。
+> 4. **双轨审核治理（`Fast-Lab` 日常快跑 × `Release-Gate` 发版严审）**：日常探索走 4 条硬红线 + 5 分钟 Smoke Test 快速迭代，把完整多轮红队严审留给封存盲考、线上换权与公开发版。详见 [**直白工程说明**](docs/TWO_TIER_GOVERNANCE_AND_SUNSET.md)。
 
 <a id="gen18-milestone"></a>
 
@@ -27,7 +36,7 @@
   <a href="assets/go-os-overview.svg"><img src="assets/go-os-overview.svg" width="100%" alt="GO OS 持续认知架构总览"></a>
 </p>
 
-> **由 [PIX Moving](https://www.pixmoving.com) 发起并在内部工程实践中使用** · **规范基线：** `v0.5.0`（**奠基版本**） · **可执行验证与 Harness 工具包：** [`packages/go_os_guard`](packages/go_os_guard/README.md)（`v0.7.0b1 · Beta`）
+> **由 [PIX Moving](https://www.pixmoving.com) 发起并在内部工程实践中使用** · **规范基线：** `v0.5.0`（**奠基版本**） · **可执行验证与 Harness 工具包：** [`packages/go_os_guard`](packages/go_os_guard/README.md)（`v0.8.0`）
 
 ---
 
@@ -35,7 +44,7 @@
 
 ## Bring Your Own Agent：一句话接入 CI
 
-不换你手头正在用的任何编码 Agent —— 直接配合 **Claude Code · Codex · Cursor · Antigravity · Grok Bot · DeepSeek Harness · Windsurf · GitHub Actions** 使用。
+不换你手头正在用的任何编码 Agent 或流水线 —— 直接配合 **CLI 编码 Agent · IDE 编程助手 · 自主 PR 执行器 · GitHub Actions** 使用。
 
 在任意 Python 项目里，直接把下面这段话复制粘贴给你的 Agent：
 
@@ -80,6 +89,16 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo
 # 4. Gen-18 自进化 Agent Harness 实跑演示（<500ms，零依赖，零 LLM Token）：
 #    拦截沙盒逃逸与偷读受保护文件、抽取契约核对清单、原子回滚尾部改坏代码、验证严格单调失败救援（0% 不可解误报）
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard harness-demo
+
+# 5. 自主拆脚手架消融（拆除冗余护栏退出码 0 vs 保护关键用例 VETO_KEEP 退出码 2）：
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard sunset --action eval-ablation \
+  --input-file packages/go_os_guard/examples/sunset_demo_drop.json --trust-embedded-lock
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard sunset --action eval-ablation \
+  --input-file packages/go_os_guard/examples/sunset_demo_keep.json --trust-embedded-lock
+
+# 6. 5 桶三证归因与双口径防辛普森反转（实测暴露实际比例 +2.0 vs 共同固定比例 -2.0 反转，退出码 2）：
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard attribution-check --action audit \
+  --input-file packages/go_os_guard/examples/attribution_simpson_demo.json --fail-on-simpson
 ```
 
 **本机安装 CLI（兼容 Ubuntu 24.04 / Debian 12 / macOS 的 `PEP 668` 规范）：**
@@ -95,7 +114,7 @@ pipx install ./packages/go_os_guard
 
 ## 不止写代码：[PIX Moving](https://www.pixmoving.com) 在软件 × 硬件 × 工业设计全栈落地 RSI
 
-市面绝大多数多 Agent 项目还停留在刷算法题或写玩具脚本。在 **[PIX Moving（www.pixmoving.com）](https://www.pixmoving.com)**——一家深耕 AI 原生移动空间、自动驾驶机器人与数字制造的科技公司——我们把递归自改进（RSI）与跨模型对抗评审真正推进到了**软硬件结合的全栈物理产品工程**：
+市面绝大多数多 Agent 项目还停留在刷算法题或写玩具脚本。在 **[PIX Moving（www.pixmoving.com）](https://www.pixmoving.com)**——一家深耕 AI 原生移动空间、自动驾驶机器人与数字制造的科技公司——我们把递归自改进（RSI）与独立对抗评审真正推进到了**软硬件结合的全栈物理产品工程**：
 
 | PIX Moving 实践领域 | 多 Agent RSI 覆盖对象 | 上线 / 开模下料前实际拦截的真实问题 |
 | --- | --- | --- |
@@ -166,7 +185,7 @@ GO OS 坚持可证伪原则：它自身的运行历史，既可以成为支持�
 
 | 模块范围 | 当前成熟度 | 开箱可执行说明 |
 | --- | --- | --- |
-| **`go-os-guard` 核心与 `Gen-18` Harness 工具集（`ast_guard`、`eval_spec`、`physical_oracle`、`veto_ledger`、`public_leak_guard`、`harness/`）** | **Beta（`0.7.0b1`，可立即使用）** | 纯 Python 标准库 CLI（`check-ast`、`eval-spec`、`physical-audit`、`harness-demo`、`veto-ledger`、`check-leaks`），零依赖、全量 CI 绿 |
+| **`go-os-guard` 核心、`v0.8.0` 闸门与 `Gen-18` Harness 工具集（`ast_guard`、`eval_spec`、`scaffolding_sunset`、`attribution_guard`、`physical_oracle`、`veto_ledger`、`public_leak_guard`、`harness/`）** | **Stable（`0.8.0`，可立即使用）** | 纯 Python 标准库 CLI（`check-ast`、`eval-spec`、`sunset`、`attribution-check`、`physical-audit`、`harness-demo`、`veto-ledger`、`check-leaks`），零依赖、全量 CI 绿 |
 | **12B 轻量工程品味评审模型（`L2`）** | **战前对抗审计阶段（即将发布）** | 100% 真实多语言 PR 架构演化数据池正通过零捷径对抗审校（0 算力浪费隔离合成噪声），待通过封存多语言真实毕业考 `v0.6` 后开源 |
 | **`go-os-guard` `exec_verifier.py`** | **实验性** | 两级级联 + 零 `.git` 隔离沙盒探针（必须输入完整可运行仓库快照；勿用于截断 diff） |
 | **宪法模型、`v0.5.0` Schema、9 个 Skills 与 GO Society Web（`/web`）** | **奠基版本基线（`v0.5.0`）** | 8 个冻结 JSON Schema、1 入口 + 8 专业 Skills、参考 Web 应用（不声称全自动组织治理已生产完备） |
@@ -205,7 +224,7 @@ GO OS 坚持可证伪原则：它自身的运行历史，既可以成为支持�
 
 | 路径 / 文档 | 用途 |
 | --- | --- |
-| [`packages/go_os_guard/`](packages/go_os_guard/README.md) | **零依赖可执行 Python 验证与 Gen-18 Harness 工具包**（`v0.7.0b1` — AST CI 门禁、Gen-18 自进化原语、反作弊统计与物理评测、认知账本、防泄露扫描） |
+| [`packages/go_os_guard/`](packages/go_os_guard/README.md) | **零依赖可执行 Python 验证与 Gen-18 Harness 工具包**（`v0.8.0` — AST CI 门禁、预登记锁与 A3 基线闸门、自主拆脚手架、防辛普森归因、Gen-18 自进化原语、4 层防作弊物理评测、认知账本、受控文件防泄露扫描） |
 | [`docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.zh-CN.md`](docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.zh-CN.md) | **Gen-18 自进化 Harness 实战案例（中文 / [EN](docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.md)）**——18 代演化、17 次诚实拒签、`+10.0 pp pass^3`（`p = 0.03125`，密封集 0 回退） |
 | [`docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.zh-CN.md`](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.zh-CN.md) | **24 小时生产实战案例（中文 / [EN](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md)）**——一条人类认知火花如何触发 `-3,164` 行重构与 1 秒抓出静默兜底 Bug |
 | [`schemas/`](schemas/README.md) · [`v0.5 Manifest`](schemas/v0.5/manifest.json) | 8 个冻结核心 Runtime Objects 的 JSON Schema（`Mission`、`AuthorityGrant`、`Evidence`、`CognitiveEvent`、`DeliberationSession`、`LearningRecord`、`EvolutionProposal`、`CognitiveVersion`） |
@@ -231,9 +250,9 @@ GO OS 坚持可证伪原则：它自身的运行历史，既可以成为支持�
 
 - **Angelo Yu**  
   **[PIX Moving](https://www.pixmoving.com)**（`www.pixmoving.com`）创始人兼 CEO · GO OS 发起人与维护者 · `angelo@pixmoving.com`
-- **灌木丛（Guanmucong · GPT）**  
+- **架构与本体协作者（AI）**  
   AI Collaborator — 奠基期组织理论、宪法本体、Skill 体系协同设计与 `v0.5` 规范协作
-- **反重力（Antigravity · Gemini）**  
+- **验证与护栏协作者（AI）**  
   AI Collaborator — 工程验证护栏（`go-os-guard`）、持续认知（CC）与认知体架构设计、防作弊评测与 CI 硬门禁建设
 
 关于人类最终责任与 AI 协作者署名原则，见 [`AUTHORS.md`](AUTHORS.md)。
