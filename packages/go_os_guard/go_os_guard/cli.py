@@ -4,18 +4,22 @@ Subcommands:
   - `check-ast`: Enforce GO-AST-000..010 deterministic Python AST invariants & repo-relative line ratchets.
   - `check-leaks`: Fail-closed public release leak, secret, IPv4, personal-path & custom-term audit.
   - `audit-tier`: Deterministic Two-Tier Cascade router (`TIER1_STATIC_LENS` vs `TIER2_EXEC_SANDBOX`).
-  - `eval-spec`: `GO-EVAL-SPEC v1.0` preregistration lock, bipolar sanity gate, null control, paired compare & oracle receipt.
+  - `eval-spec`: `GO-EVAL-SPEC v1.0` preregistration lock, bipolar sanity gate, null control, 3-arm (`A3`) paired compare & oracle receipt.
+  - `sunset`: Autonomous Scaffolding Sunset & Crutch-Ablation Loop (`validate-manifest` / `check-triggers` / `eval-ablation`).
+  - `attribution-check`: 5-Bucket 3-Proof failure attribution, false-blame audit, Dual-Mix Simpson's-paradox & counterfactual anti-leakage check.
   - `veto-ledger`: Zero-PII Human Architecture Veto Ledger (`record` / `distill` / `summary`).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
 
 from go_os_guard import __version__
 from go_os_guard.ast_guard import scan_repository_ast
+from go_os_guard.attribution_guard import evaluate_attribution_audit, verify_pre_decision_invariance
 from go_os_guard.eval_spec import (
     build_preregistration_lock,
     evaluate_go_eval_spec,
@@ -26,6 +30,7 @@ from go_os_guard.eval_spec import (
 from go_os_guard.exec_verifier import decide_audit_tier
 from go_os_guard.physical_oracle import audit_source_file_anticheat, run_physical_oracle_verification
 from go_os_guard.public_leak_guard import scan_repository
+from go_os_guard.scaffolding_sunset import evaluate_ablation_receipt, evaluate_sunset_triggers, validate_manifest
 from go_os_guard.veto_ledger import mark_veto_distilled, record_human_veto, summarize_veto_ledger
 
 
@@ -86,7 +91,13 @@ def cmd_check_leaks(args: argparse.Namespace) -> int:
     except FileNotFoundError as exc:
         print(json.dumps({"clean": False, "error": str(exc)}, ensure_ascii=False, indent=2))
         return 2
-    findings = scan_repository(target, extra_forbidden_terms=extra, allowed_emails=args.allow_email)
+    findings = scan_repository(
+        target,
+        extra_forbidden_terms=extra,
+        allowed_emails=args.allow_email,
+        tracked_only=bool(args.tracked_only),
+        reject_compiled_artifacts=bool(args.reject_compiled_artifacts),
+    )
     out = {
         "repo_root": str(target),
         "clean": len(findings) == 0,
@@ -137,10 +148,21 @@ def cmd_eval_spec(args: argparse.Namespace) -> int:
         return 0 if out.get("valid") else 2
     trials = obj.get("trials", obj) if isinstance(obj, dict) else obj
     family_map = obj.get("family_map") if isinstance(obj, dict) else None
+    lock_obj = obj.get("preregistration_lock") if isinstance(obj, dict) else None
+    if str(args.lock_file or "").strip():
+        lock_obj, lerr = _read_json_file(args.lock_file, "--lock-file")
+        if lerr:
+            print(json.dumps(lerr, ensure_ascii=False, indent=2))
+            return 2
     out = evaluate_go_eval_spec(
         trials,
         baseline_arm=args.baseline_arm,
         candidate_arm=args.candidate_arm,
+        strong_baseline_arm=args.strong_baseline_arm,
+        require_strong_baseline=bool(args.require_strong_baseline),
+        preregistration_lock=lock_obj,
+        expected_lock_sha256=args.expected_lock_sha256,
+        exploratory=bool(args.exploratory),
         family_map=family_map,
         max_mcnemar_p=args.max_mcnemar_p,
         amortized_train_usd=args.amortized_train_usd,
@@ -151,6 +173,80 @@ def cmd_eval_spec(args: argparse.Namespace) -> int:
     )
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0 if out.get("promoted") else 2
+
+
+def cmd_sunset(args: argparse.Namespace) -> int:
+    obj, err = _read_json_file(args.input_file, "--input-file")
+    if err:
+        print(json.dumps(err, ensure_ascii=False, indent=2))
+        return 2
+    if args.action == "validate-manifest":
+        out = validate_manifest(obj)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0 if out.get("ok") else 2
+    if args.action == "check-triggers":
+        out = evaluate_sunset_triggers(
+            obj,
+            current_runtime_fingerprint=args.runtime_fingerprint,
+            milestone_changed=bool(args.milestone_changed),
+            entropy_subsystems=args.entropy_subsystem,
+        )
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0 if out.get("ok") else 2
+    exp_sha = str(args.expected_lock_sha256 or "").strip()
+    if not exp_sha and isinstance(obj, dict) and isinstance(obj.get("preregistration_lock"), dict):
+        exp_sha = str(obj["preregistration_lock"].get("protocol_sha256") or "").strip() if args.trust_embedded_lock else ""
+    out = evaluate_ablation_receipt(
+        obj,
+        expected_lock_sha256=exp_sha,
+        expected_delta=args.expected_delta,
+        seed=args.seed,
+    )
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0 if out.get("ok") and out.get("verdict") == "DROP_CANDIDATE" else 2
+
+
+def cmd_attribution_check(args: argparse.Namespace) -> int:
+    if args.max_false_blame_per_100 is not None:
+        max_fb = args.max_false_blame_per_100
+        if (
+            isinstance(max_fb, bool)
+            or not isinstance(max_fb, (int, float))
+            or not math.isfinite(max_fb)
+            or max_fb < 0.0
+            or max_fb > 100.0
+        ):
+            print(json.dumps({
+                "ok": False,
+                "error": "INVALID_MAX_FALSE_BLAME_THRESHOLD",
+                "detail": "max_false_blame_per_100 must be a finite number in [0, 100]",
+            }, ensure_ascii=False, indent=2))
+            return 2
+    obj, err = _read_json_file(args.input_file, "--input-file")
+    if err:
+        print(json.dumps(err, ensure_ascii=False, indent=2))
+        return 2
+    if args.action == "invariance":
+        pairs = obj.get("paired_probes", obj) if isinstance(obj, dict) else obj
+        out = verify_pre_decision_invariance(
+            pairs,
+            require_distinct_post_digest=bool(args.require_post_digest),
+        )
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0 if out.get("passed") else 2
+    records = obj.get("records", obj) if isinstance(obj, dict) else obj
+    std_mix = obj.get("standardized_mix") if isinstance(obj, dict) else None
+    out = evaluate_attribution_audit(records, standardized_mix=std_mix)
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    if not out.get("ok"):
+        return 2
+    if args.fail_on_simpson:
+        dm = out.get("dual_mix_report", {})
+        if dm.get("simpson_status") != "NO_REVERSAL":
+            return 2
+    if args.max_false_blame_per_100 is not None and out.get("undecided_to_error_false_blame_per_100", 0.0) > args.max_false_blame_per_100:
+        return 2
+    return 0
 
 
 def cmd_veto_ledger(args: argparse.Namespace) -> int:
@@ -487,6 +583,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_lk.add_argument("--forbid-term", action="append", default=[])
     p_lk.add_argument("--forbid-file", default="")
     p_lk.add_argument("--allow-email", action="append", default=[], help="Exact public maintainer email explicitly allowed in release docs")
+    p_lk.add_argument("--tracked-only", action="store_true", help="Inspect git-tracked files via `git ls-files` (never skips caches or binary files)")
+    p_lk.add_argument("--reject-compiled-artifacts", action="store_true", help="Fail closed on any compiled Python cache artifact (*.pyc, *.pyo, *.pyd, __pycache__)")
     p_lk.set_defaults(func=cmd_check_leaks)
 
     p_at = sub.add_parser("audit-tier", help="Deterministic Two-Tier Cascade router (TIER1_STATIC_LENS vs TIER2_EXEC_SANDBOX)")
@@ -504,6 +602,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_es.add_argument("--input-file", default="")
     p_es.add_argument("--baseline-arm", default="A0")
     p_es.add_argument("--candidate-arm", default="A2")
+    p_es.add_argument("--strong-baseline-arm", default="", help="Strong simple control arm (auto-binds A3 when present)")
+    p_es.add_argument("--require-strong-baseline", action="store_true", help="Fail closed unless a strong simple control arm (e.g. A3) is beaten")
+    p_es.add_argument("--lock-file", default="", help="Optional preregistration lock JSON file")
+    p_es.add_argument("--expected-lock-sha256", default="", help="Cryptographic SHA-256 digest expected for the preregistration lock")
+    p_es.add_argument("--exploratory", action="store_true", help="Cap verdict at CANDIDATE_WATCH (never auto-promote)")
     p_es.add_argument("--max-mcnemar-p", type=float, default=0.05, help="Maximum two-sided McNemar p-value for PROMOTE (default 0.05)")
     p_es.add_argument("--amortized-train-usd", type=float, default=0.0)
     p_es.add_argument("--mechanism-verdict", choices=("VERIFIED", "FAILED", "UNVERIFIED"), default="UNVERIFIED")
@@ -511,6 +614,32 @@ def build_parser() -> argparse.ArgumentParser:
     p_es.add_argument("--critical-id", action="append", default=[])
     p_es.add_argument("--seed", type=int, default=0)
     p_es.set_defaults(func=cmd_eval_spec)
+
+    p_ss = sub.add_parser(
+        "sunset",
+        help="Autonomous Scaffolding Sunset & Crutch-Ablation Loop (validate-manifest / check-triggers / eval-ablation)",
+    )
+    p_ss.add_argument("--action", choices=("validate-manifest", "check-triggers", "eval-ablation"), required=True)
+    p_ss.add_argument("--input-file", required=True)
+    p_ss.add_argument("--runtime-fingerprint", default="")
+    p_ss.add_argument("--milestone-changed", action="store_true")
+    p_ss.add_argument("--entropy-subsystem", action="append", default=[])
+    p_ss.add_argument("--expected-lock-sha256", default="")
+    p_ss.add_argument("--trust-embedded-lock", action="store_true", help="Demo convenience only: read expected SHA-256 from embedded lock")
+    p_ss.add_argument("--expected-delta", type=float, default=None)
+    p_ss.add_argument("--seed", type=int, default=0)
+    p_ss.set_defaults(func=cmd_sunset)
+
+    p_ac = sub.add_parser(
+        "attribution-check",
+        help="5-Bucket 3-Proof Failure Attribution, Dual-Mix Simpson's-Paradox & Pre-Decision Anti-Leakage Check",
+    )
+    p_ac.add_argument("--action", choices=("audit", "invariance"), default="audit")
+    p_ac.add_argument("--input-file", required=True)
+    p_ac.add_argument("--fail-on-simpson", action="store_true", help="Exit 2 on Simpson's paradox reversal or indeterminate dual-mix check")
+    p_ac.add_argument("--max-false-blame-per-100", type=float, default=None, help="Exit 2 if undecided->error false-blame per 100 exceeds finite threshold in [0, 100]")
+    p_ac.add_argument("--require-post-digest", action="store_true", help="For --action invariance, fail closed unless distinct non-empty post_decision_digest values are supplied")
+    p_ac.set_defaults(func=cmd_attribution_check)
 
     p_vl = sub.add_parser("veto-ledger", help="Zero-PII Human Architecture Veto Ledger (record / distill / summary)")
     p_vl.add_argument("--ledger-file", required=True)

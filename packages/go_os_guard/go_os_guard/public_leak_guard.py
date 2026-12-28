@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+import subprocess
 from typing import Any, Sequence
 
 _FORBIDDEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -27,9 +28,13 @@ _SCAN_EXTS = frozenset({
     ".py", ".md", ".json", ".jsonl", ".yml", ".yaml", ".toml", ".txt", ".sh",
     ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".sql",
 })
+_COMPILED_CACHE_EXTS = frozenset({".pyc", ".pyo", ".pyd"})
+_COMPILED_CACHE_DIRS = frozenset({"__pycache__", ".pytest_cache", ".mypy_cache"})
 _SKIP_DIRS = frozenset({
     ".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".state", ".venv", "venv", "node_modules", "build", "dist",
 })
+_PRINTABLE_BYTES_RE = re.compile(rb"[\x20-\x7e]{6,}")
+_MAX_BINARY_SCAN_BYTES = 5 * 1024 * 1024
 
 
 def _is_disallowed_ip(match: re.Match[str]) -> bool:
@@ -102,13 +107,68 @@ def scan_text(
     return findings
 
 
+def scan_binary_bytes(
+    raw: bytes,
+    *,
+    source: str = "<binary>",
+    extra_forbidden_terms: Sequence[str] = (),
+    allowed_emails: Sequence[str] = (),
+) -> list[dict[str, Any]]:
+    """Extract printable ASCII runs from binary bytes (e.g. `.pyc` bytecode) and scan for leaks."""
+    if not raw:
+        return []
+    chunks = [m.group(0).decode("ascii", errors="ignore") for m in _PRINTABLE_BYTES_RE.finditer(raw)]
+    if not chunks:
+        return []
+    return scan_text(
+        "\n".join(chunks),
+        source=source,
+        extra_forbidden_terms=extra_forbidden_terms,
+        allowed_emails=allowed_emails,
+    )
+
+
+def _list_git_tracked_files(root: Path) -> tuple[list[Path] | None, str | None]:
+    try:
+        proc = subprocess.run(
+            ["git", "ls-files", "-z"],
+            cwd=str(root),
+            check=False,
+            capture_output=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return None, str(exc)
+    if proc.returncode != 0:
+        err = proc.stderr.decode("utf-8", errors="replace").strip() or f"returncode={proc.returncode}"
+        return None, err
+    paths: list[Path] = []
+    for raw_rel in proc.stdout.split(b"\x00"):
+        if not raw_rel:
+            continue
+        rel_str = raw_rel.decode("utf-8", errors="surrogateescape")
+        paths.append(root / rel_str)
+    return sorted(paths), None
+
+
+def _is_compiled_cache_path(rel_parts: tuple[str, ...], suffix: str) -> bool:
+    return (suffix.lower() in _COMPILED_CACHE_EXTS) or any(part in _COMPILED_CACHE_DIRS for part in rel_parts)
+
+
 def scan_repository(
     repo_root: Path,
     *,
     extra_forbidden_terms: Sequence[str] = (),
     allowed_emails: Sequence[str] = (),
+    tracked_only: bool = False,
+    reject_compiled_artifacts: bool = False,
 ) -> list[dict[str, Any]]:
-    """Scan source/config/doc files in `repo_root` (fail-closed on missing target; skips symlinks)."""
+    """Scan source/config/doc/compiled files in `repo_root` (fail-closed on missing target; skips symlinks).
+
+    - Single `.pyc`/`.pyo`/`.pyd` file targets ALWAYS fail closed (`compiled_artifact`) and have raw bytes scanned.
+    - `tracked_only=True` inspects every git-tracked file via `git ls-files -z` (never skipping caches or binaries).
+    - `reject_compiled_artifacts=True` fails closed on any `.pyc`/`.pyo`/`.pyd` or `__pycache__` artifact in a directory tree.
+    """
     root = Path(repo_root).expanduser().resolve()
     if not root.exists():
         return [{
@@ -117,24 +177,95 @@ def scan_repository(
             "rule": "target_missing",
             "match": str(repo_root),
         }]
+
     findings: list[dict[str, Any]] = []
-    files = [root] if root.is_file() else sorted(root.rglob("*"))
+    if root.is_file():
+        files = [root]
+    elif tracked_only:
+        tracked, err = _list_git_tracked_files(root)
+        if tracked is None:
+            return [{
+                "source": str(root),
+                "line": 1,
+                "rule": "git_tracked_list_failed",
+                "match": str(err or "git ls-files failed"),
+            }]
+        files = tracked
+    else:
+        files = sorted(root.rglob("*"))
+
+    skip_dirs = (_SKIP_DIRS - _COMPILED_CACHE_DIRS) if (tracked_only or reject_compiled_artifacts) else _SKIP_DIRS
+
     for path in files:
         if path.is_symlink() or (root.is_dir() and not _is_confined_no_symlink(root, path)):
             continue
         if not path.is_file():
             continue
-        if any(part in _SKIP_DIRS for part in path.parts):
+        rel_path = path.relative_to(root) if root.is_dir() else Path(path.name)
+        rel = rel_path.as_posix()
+        rel_parts = rel_path.parts
+        if not tracked_only and root.is_dir() and any(part in skip_dirs for part in rel_parts):
             continue
-        if path.suffix.lower() not in _SCAN_EXTS and path.name not in ("VERSION",):
-            continue
-        rel = path.relative_to(root).as_posix() if root.is_dir() else path.name
         if rel.endswith("go_os_guard/public_leak_guard.py"):
             continue
+
+        is_compiled = _is_compiled_cache_path(rel_parts, path.suffix)
+        if is_compiled and (root.is_file() or tracked_only or reject_compiled_artifacts or path.suffix.lower() in _COMPILED_CACHE_EXTS):
+            findings.append({
+                "source": rel,
+                "line": 1,
+                "rule": "compiled_artifact",
+                "match": rel,
+            })
+            try:
+                raw = path.read_bytes()[:_MAX_BINARY_SCAN_BYTES]
+            except OSError:
+                raw = b""
+            findings.extend(
+                scan_binary_bytes(
+                    raw,
+                    source=rel,
+                    extra_forbidden_terms=extra_forbidden_terms,
+                    allowed_emails=allowed_emails,
+                )
+            )
+            continue
+
+        if not tracked_only and not root.is_file() and path.suffix.lower() not in _SCAN_EXTS and path.name not in ("VERSION",):
+            continue
+
         try:
             text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
+        except UnicodeDecodeError:
+            if tracked_only or root.is_file():
+                try:
+                    raw = path.read_bytes()[:_MAX_BINARY_SCAN_BYTES]
+                except OSError:
+                    continue
+                findings.extend(
+                    scan_binary_bytes(
+                        raw,
+                        source=rel,
+                        extra_forbidden_terms=extra_forbidden_terms,
+                        allowed_emails=allowed_emails,
+                    )
+                )
             continue
+        except OSError:
+            continue
+
+        if tracked_only and path.suffix.lower() not in _SCAN_EXTS and path.name not in ("VERSION", ".gitignore"):
+            # Tracked text file outside primary code extensions (e.g. .svg/.html/.css): still scan for secrets/paths!
+            findings.extend(
+                scan_text(
+                    text,
+                    source=rel,
+                    extra_forbidden_terms=extra_forbidden_terms,
+                    allowed_emails=allowed_emails,
+                )
+            )
+            continue
+
         findings.extend(
             scan_text(
                 text,

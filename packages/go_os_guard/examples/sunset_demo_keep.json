@@ -1,0 +1,238 @@
+{
+  "description": "Load-bearing guardrail ablation: dropping the scaffold regresses critical task T01 -> VETO_KEEP (exit 2).",
+  "keep_arm": "KEEP",
+  "drop_arm": "DROP",
+  "judge_available_coverage": 1.0,
+  "non_inferiority_delta": 0.0,
+  "dividend": {
+    "loc_saved": 140
+  },
+  "preregistration_lock": {
+    "ok": true,
+    "locked_at": "2026-12-28T07:32:01+08:00",
+    "protocol_sha256": "241dc57121f01da3f8977428b84522cb0ac1702b0400e229b1caf25e6f48218b",
+    "family_count": 12,
+    "task_count": 12,
+    "canonical_protocol": {
+      "schema_version": "go_os.eval_spec.prereg.v1",
+      "arms": [
+        "DROP",
+        "KEEP"
+      ],
+      "task_ids": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T09",
+        "T10",
+        "T11",
+        "T12"
+      ],
+      "family_map": {
+        "T01": "fam_T01",
+        "T02": "fam_T02",
+        "T03": "fam_T03",
+        "T04": "fam_T04",
+        "T05": "fam_T05",
+        "T06": "fam_T06",
+        "T07": "fam_T07",
+        "T08": "fam_T08",
+        "T09": "fam_T09",
+        "T10": "fam_T10",
+        "T11": "fam_T11",
+        "T12": "fam_T12"
+      },
+      "seeds": [
+        1
+      ],
+      "per_task_usd_cap": 1.0,
+      "per_task_wall_s": 30.0,
+      "model_pins": {
+        "DROP": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "KEEP": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "oracle_digest": "",
+      "allow_problem_reframe_on_external_benchmarks": false,
+      "critical_task_ids": [
+        "T01",
+        "T02"
+      ],
+      "non_inferiority_delta": 0.0
+    }
+  },
+  "trials": [
+    {
+      "arm": "KEEP",
+      "task_id": "T01",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T01",
+      "seed": 1,
+      "outcome": "fail",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "KEEP",
+      "task_id": "T02",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T02",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "KEEP",
+      "task_id": "T03",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T03",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "KEEP",
+      "task_id": "T04",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T04",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "KEEP",
+      "task_id": "T05",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T05",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "KEEP",
+      "task_id": "T06",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T06",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "KEEP",
+      "task_id": "T07",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T07",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "KEEP",
+      "task_id": "T08",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T08",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "KEEP",
+      "task_id": "T09",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T09",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "KEEP",
+      "task_id": "T10",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T10",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "KEEP",
+      "task_id": "T11",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T11",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "KEEP",
+      "task_id": "T12",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "arm": "DROP",
+      "task_id": "T12",
+      "seed": 1,
+      "outcome": "pass",
+      "model_fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ]
+}

@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Python 3.10+ · Zero Dependencies](https://img.shields.io/badge/go--os--guard-v0.7.0b1_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
+[![Python 3.10+ · Zero Dependencies](https://img.shields.io/badge/go--os--guard-v0.8.0_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
 [![Originated by PIX Moving](https://img.shields.io/badge/Originated_by-PIX_Moving_(pixmoving.com)-111827.svg)](https://www.pixmoving.com)
 
 [中文首页](README.zh-CN.md) · [⚡ What's New (`Gen-18`)](#gen18-milestone) · [1-Paste Agent Setup](#bring-your-own-agent) · [60s Walkthrough](#deterministic-walkthrough) · [Full-Stack RSI at PIX Moving](#full-stack-rsi) · [Empirical Reality Check](#empirical-reality-check-including-honest-rejections) · [Docs & Specs](#repository-map--canonical-v05-documentation)
@@ -16,7 +16,16 @@
 
 > **Your agents already write code, run simulations, and audit CAD assemblies. Who stops them from faking green tests, inflating benchmarks `3.6×`, or sneaking `except Exception: pass` into `main`?**
 >
-> **GO OS (Gödel Organization Operating System)** adds the missing third loop after `CI → CD`: **CC (Continuous Cognition)** — zero-dependency deterministic CI guardrails & **Gen-18 self-evolving agent harness primitives** ([`packages/go_os_guard`](packages/go_os_guard/README.md), `v0.7.0b1 · Beta`), anti-cheat statistical & physical evaluation, and a portable **Cognitive Twin** that turns real failures and human vetoes into reusable CI guardrails.
+> **GO OS (Gödel Organization Operating System)** adds the missing third loop after `CI → CD`: **CC (Continuous Cognition)** — zero-dependency deterministic CI guardrails, **anti-cheat preregistration & scaffolding-sunset gates**, and **Gen-18 self-evolving agent harness primitives** ([`packages/go_os_guard`](packages/go_os_guard/README.md), `v0.8.0`), anti-cheat statistical & physical evaluation, and a portable **Cognitive Twin** that turns real failures and human vetoes into reusable CI guardrails.
+
+<a id="v080-release"></a>
+
+> **🚀 New in `go-os-guard v0.8.0` — Anti-Over-Engineering & Anti-Cheat Evaluation Kernel (Zero Dependencies)**  
+> Four deterministic engineering gates distilled from multi-agent failure modes — zero third-party dependencies, runnable in seconds:
+> 1. **Autonomous Scaffolding Sunset (`go-os-guard sunset`)**: Runs locked leave-one-out ablation (`TOST` / zero-regression) so an old prompt crutch or wrapper produces a `DROP_CANDIDATE` verdict under the given sample and preset thresholds — or `VETO_KEEP` when it protects a critical task.
+> 2. **SHA-256 Preregistration Lock + Strong Simple Baseline (`A3`) Anti-Bypass (`go-os-guard eval-spec`)**: Catches symmetric task deletions, model-pin swaps, seed aliasing, and multi-agent workflows that beat a weak `A0` but fail to beat a simple `A3` baseline.
+> 3. **5-Bucket 3-Proof Attribution & Simpson's-Paradox Guard (`go-os-guard attribution-check`)**: Separates `filtered_out` from `generator_gap`, flags forced `undecided -> error` blame, checks cross-route/domain mix-shift reversals over comparable strata, and verifies caller-supplied pre-decision invariance fields.
+> 4. **Two-Tier Governance (`Fast-Lab` vs `Release-Gate`)**: Keeps daily experiments fast (4 hard guardrails + 5-min smoke test) while reserving full adversarial certification for sealed exams, production swaps, and public releases. Read [**Plain-Language Guide**](docs/TWO_TIER_GOVERNANCE_AND_SUNSET.md).
 
 <a id="gen18-milestone"></a>
 
@@ -27,7 +36,7 @@
   <a href="assets/go-os-overview.svg"><img src="assets/go-os-overview.svg" width="100%" alt="GO OS Continuous Cognition Architecture Overview"></a>
 </p>
 
-> **Originated and used internally at [PIX Moving](https://www.pixmoving.com)** · **Spec Baseline:** `v0.5.0` (**Foundation Release**) · **Executable Verification & Harness Kit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.7.0b1 · Beta`)
+> **Originated and used internally at [PIX Moving](https://www.pixmoving.com)** · **Spec Baseline:** `v0.5.0` (**Foundation Release**) · **Executable Verification & Harness Kit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.8.0`)
 
 ---
 
@@ -35,7 +44,7 @@
 
 ## Bring Your Own Agent: 1-Paste CI Setup
 
-Works alongside the coding agent you already use — **Claude Code · Codex · Cursor · Antigravity · Grok Bot · DeepSeek Harness · Windsurf · GitHub Actions**.
+Works alongside any coding agent or CI pipeline you already use — **CLI coding agents · IDE coding assistants · autonomous PR runners · GitHub Actions**.
 
 Paste this block directly into your coding agent inside any Python repository:
 
@@ -83,6 +92,16 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard physical-audit --demo
 #    Blocks sandbox escape & protected-file read, extracts spec contracts, atomically rolls back
 #    late-step sabotage, and verifies strictly monotonic failure-rescue (0% unsolvable FDR)
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard harness-demo
+
+# 5. Autonomous Scaffolding Sunset (retire obsolete crutches vs protect critical guardrails):
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard sunset --action eval-ablation \
+  --input-file packages/go_os_guard/examples/sunset_demo_drop.json --trust-embedded-lock
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard sunset --action eval-ablation \
+  --input-file packages/go_os_guard/examples/sunset_demo_keep.json --trust-embedded-lock
+
+# 6. 5-Bucket Attribution & Dual-Mix Simpson's-Paradox Guard (exposes +2.0 actual vs -2.0 standardized reversal, exit 2):
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard attribution-check --action audit \
+  --input-file packages/go_os_guard/examples/attribution_simpson_demo.json --fail-on-simpson
 ```
 
 **Install locally (`PEP 668`-safe on Ubuntu 24.04 / Debian 12 / macOS):**
@@ -98,7 +117,7 @@ pipx install ./packages/go_os_guard
 
 ## RSI beyond code: Software × Hardware × Industrial Design at [PIX Moving](https://www.pixmoving.com)
 
-Most multi-agent frameworks stop at toy coding benchmarks. At **[PIX Moving (`www.pixmoving.com`)](https://www.pixmoving.com)** — an AI-native mobility, autonomous robotics, and digital-manufacturing company — we run Recursive Self-Improvement (RSI) and cross-family adversarial reviews across **full-stack physical product engineering**, not just software:
+Most multi-agent frameworks stop at toy coding benchmarks. At **[PIX Moving (`www.pixmoving.com`)](https://www.pixmoving.com)** — an AI-native mobility, autonomous robotics, and digital-manufacturing company — we run Recursive Self-Improvement (RSI) and independent adversarial reviews across **full-stack physical product engineering**, not just software:
 
 | Discipline at PIX Moving | What Multi-Agent RSI Runs On | Real Failure Modes Caught Before Production / Fabrication |
 | --- | --- | --- |
@@ -169,7 +188,7 @@ GO OS is falsifiable by design: its own operating history is evidence **for or a
 
 | Area | Status | What You Can Run Right Now |
 | --- | --- | --- |
-| **`go-os-guard` Core & `Gen-18` Harness Kit (`ast_guard`, `eval_spec`, `physical_oracle`, `veto_ledger`, `public_leak_guard`, `harness/`)** | **Beta (`0.7.0b1`, Usable Today)** | Pure Python stdlib CLI (`check-ast`, `eval-spec`, `physical-audit`, `harness-demo`, `veto-ledger`, `check-leaks`), zero dependencies, full CI green |
+| **`go-os-guard` Core, `v0.8.0` Gates & `Gen-18` Harness Kit (`ast_guard`, `eval_spec`, `scaffolding_sunset`, `attribution_guard`, `physical_oracle`, `veto_ledger`, `public_leak_guard`, `harness/`)** | **Stable (`0.8.0`, Usable Today)** | Pure Python stdlib CLI (`check-ast`, `eval-spec`, `sunset`, `attribution-check`, `physical-audit`, `harness-demo`, `veto-ledger`, `check-leaks`), zero dependencies, full CI green |
 | **Compact 12B Architectural Taste Critic (`L2`)** | **Pre-Training Audit Gate (Coming Next)** | 100% real multi-language PR architectural revision pools undergoing adversarial zero-shortcut audits (`0` wasted GPU hours on synthetic cost-ties) prior to sealed `v0.6` graduation |
 | **`go-os-guard` `exec_verifier.py`** | **Experimental** | Two-Tier Cascade + zero-`.git` isolated probe sandbox (requires full runnable repo snapshots; do not run on truncated diffs) |
 | **Constitutional Core, Schemas (`v0.5.0`), 9 Skills & GO Society Web (`/web`)** | **Foundation Baseline (`v0.5.0`)** | 8 frozen JSON Schemas, 1 gateway + 8 specialist Skills, reference Web app with partial runtime coverage (autonomous org governance not claimed) |
@@ -208,7 +227,7 @@ Human Purpose + Machine Agency + Reality Feedback → Self-Evolving Organization
 
 | Path / Document | Purpose |
 | --- | --- |
-| [`packages/go_os_guard/`](packages/go_os_guard/README.md) | **Executable zero-dependency Python verification & Gen-18 harness toolkit** (`v0.7.0b1` — AST CI gate, Gen-18 Harness Primitives, Eval Spec, 4-Layer Physical Oracle, Cognition Ledger, Leak Guard) |
+| [`packages/go_os_guard/`](packages/go_os_guard/README.md) | **Executable zero-dependency Python verification & Gen-18 harness toolkit** (`v0.8.0` — AST CI gate, Preregistration Lock & A3 Eval Gate, Scaffolding Sunset, Anti-Simpson Attribution, Gen-18 Harness Primitives, 4-Layer Physical Oracle, Cognition Ledger, Tracked-File Leak Guard) |
 | [`docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.md`](docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.md) | **Gen-18 Self-Evolving Harness Case Study (EN / [中文](docs/CASE_STUDY_SELF_EVOLVING_HARNESS_GEN18_2026-12-22.zh-CN.md))** — 18 generations, 17 honest rejections, `+10.0 pp pass^3` (`p = 0.03125`, 0 sealed regressions) |
 | [`docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md`](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.md) | **24h Production Case Study (EN / [中文](docs/CASE_STUDY_24H_COGNITION_TO_ACTION_2026-12-16.zh-CN.md))** — how one Cognitive Spark triggered a `-3,164`-line refactor and 1-sec silent-fallback diagnosis |
 | [`schemas/`](schemas/README.md) · [`v0.5 manifest`](schemas/v0.5/manifest.json) | Frozen JSON Schemas for the 8 core objects (`Mission`, `AuthorityGrant`, `Evidence`, `CognitiveEvent`, `DeliberationSession`, `LearningRecord`, `EvolutionProposal`, `CognitiveVersion`) |
@@ -234,9 +253,9 @@ The highest-value contribution is not always more code — it is a stronger fals
 
 - **Angelo Yu**  
   Founder & CEO, **[PIX Moving](https://www.pixmoving.com)** (`www.pixmoving.com`) · Initiator and Maintainer of GO OS · `angelo@pixmoving.com`
-- **灌木丛 (Guanmucong · GPT)**  
+- **Architecture & Ontology Collaborator (AI)**  
   AI Collaborator — Foundational organizational theory, constitutional ontology, skill-system co-design & `v0.5` specification
-- **反重力 (Antigravity · Gemini)**  
+- **Verification & Harness Collaborator (AI)**  
   AI Collaborator — Engineering verification harness (`go-os-guard`), Continuous Cognition (`CC`) & Cognitive Twin architecture, anti-cheat evaluation & CI hardening
 
 See [`AUTHORS.md`](AUTHORS.md) for human accountability and AI-collaborator attribution principles.

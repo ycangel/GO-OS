@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "go-os-guard"
-version = "0.7.0b1"
-description = "Zero-dependency Python AST invariants, Gen-18 self-evolving agent harness primitives, anti-Goodhart statistical eval gate, 4-layer physical oracle, and human architecture veto ledger."
+version = "0.8.0"
+description = "Zero-dependency Python AST invariants, anti-cheat preregistration & A3 strong-baseline eval gate, autonomous scaffolding sunset, 5-bucket Simpson's-paradox attribution guard, Gen-18 harness primitives, and 4-layer physical oracle."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
@@ -38,3 +38,6 @@ go-os-guard = "go_os_guard.cli:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["go_os_guard*"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["*.pyc", "*.pyo", "*.pyd", "__pycache__/*"]

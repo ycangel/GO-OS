@@ -37,8 +37,39 @@ jobs:
           PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-ast --repo-root packages/go_os_guard/go_os_guard --max-file-lines 1500
           PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-ast --repo-root packages/go_os_guard/tests --max-file-lines 1500
 
-      - name: Enforce zero-secret & zero-PII public leak guard across full repository
-        run: PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-leaks --repo-root . --allow-email angelo@pixmoving.com
+      - name: Reject tracked compiled caches & enforce zero-secret public leak guard
+        run: |
+          tracked_caches=$(git ls-files | grep -E '(^|/)__pycache__/|\.py[cod]$' || true)
+          if [ -n "$tracked_caches" ]; then
+            echo "ERROR: tracked compiled cache artifacts detected:"
+            echo "$tracked_caches"
+            exit 1
+          fi
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard check-leaks --repo-root . --tracked-only --reject-compiled-artifacts --allow-email angelo@pixmoving.com
+
+      - name: Verify go-os-guard sdist & wheel manifests exclude compiled caches
+        run: |
+          python3 -B -m pip install "setuptools>=68" build
+          python3 -B -m build --no-isolation --outdir /tmp/go_os_guard_dist ./packages/go_os_guard
+          python3 -B -c '
+          import glob, sys, tarfile, zipfile
+          bad = []
+          for whl in sorted(glob.glob("/tmp/go_os_guard_dist/*.whl")):
+              with zipfile.ZipFile(whl) as zf:
+                  for name in zf.namelist():
+                      if "__pycache__" in name or name.endswith((".pyc", ".pyo", ".pyd")):
+                          bad.append(f"{whl}:{name}")
+          for sdist in sorted(glob.glob("/tmp/go_os_guard_dist/*.tar.gz")):
+              with tarfile.open(sdist, "r:gz") as tf:
+                  for name in tf.getnames():
+                      if "__pycache__" in name or name.endswith((".pyc", ".pyo", ".pyd")):
+                          bad.append(f"{sdist}:{name}")
+          if bad:
+              print("ERROR: compiled cache artifacts found in distribution archives:", bad, file=sys.stderr)
+              sys.exit(1)
+          print("PASS: wheel & sdist archives contain 0 compiled cache artifacts.")
+          '
+          rm -rf /tmp/go_os_guard_dist
 
       - name: Smoke-test all README Quickstart live demos (including strict N0 physical-audit)
         run: |
@@ -57,3 +88,11 @@ jobs:
           test $? -eq 0 || exit 1
           PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard harness-demo >/dev/null
           test $? -eq 0 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard sunset --action eval-ablation --input-file packages/go_os_guard/examples/sunset_demo_drop.json --trust-embedded-lock >/dev/null
+          test $? -eq 0 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard sunset --action eval-ablation --input-file packages/go_os_guard/examples/sunset_demo_keep.json --trust-embedded-lock >/dev/null
+          test $? -eq 2 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard attribution-check --action audit --input-file packages/go_os_guard/examples/attribution_simpson_demo.json >/dev/null
+          test $? -eq 0 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard attribution-check --action audit --input-file packages/go_os_guard/examples/attribution_simpson_demo.json --fail-on-simpson >/dev/null
+          test $? -eq 2 || exit 1

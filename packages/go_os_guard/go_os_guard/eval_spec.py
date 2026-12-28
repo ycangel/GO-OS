@@ -88,7 +88,7 @@ def build_preregistration_lock(protocol: Mapping[str, Any]) -> dict[str, Any]:
             if not s_str:
                 return {"ok": False, "error": "INVALID_SEED_VALUE"}
             norm_seeds.append(s_str)
-    if len(set(norm_seeds)) != len(norm_seeds):
+    if len(set(norm_seeds)) != len(norm_seeds) or len({str(s) for s in norm_seeds}) != len(norm_seeds):
         return {"ok": False, "error": "DUPLICATE_SEEDS"}
     canonical_seeds = sorted(norm_seeds, key=lambda x: (isinstance(x, str), str(x) if isinstance(x, str) else x))
 
@@ -110,7 +110,7 @@ def build_preregistration_lock(protocol: Mapping[str, Any]) -> dict[str, Any]:
     if usd_cap <= 0 or wall_s <= 0:
         return {"ok": False, "error": "NON_POSITIVE_BUDGET_CAP"}
 
-    canonical_obj = {
+    canonical_obj: dict[str, Any] = {
         "schema_version": "go_os.eval_spec.prereg.v1",
         "arms": sorted(arms),
         "task_ids": sorted(task_ids),
@@ -122,6 +122,43 @@ def build_preregistration_lock(protocol: Mapping[str, Any]) -> dict[str, Any]:
         "oracle_digest": str(protocol.get("oracle_digest") or "").strip(),
         "allow_problem_reframe_on_external_benchmarks": False,
     }
+    if protocol.get("arm_roles") is not None:
+        raw_roles = protocol.get("arm_roles")
+        if not isinstance(raw_roles, Mapping):
+            return {"ok": False, "error": "INVALID_ARM_ROLES_TYPE"}
+        role_keys = ("baseline_arm", "candidate_arm", "strong_baseline_arm")
+        roles = {k: str(raw_roles.get(k) or "").strip() for k in role_keys}
+        if any(not v for v in roles.values()) or len(set(roles.values())) != 3 or any(v not in set(arms) for v in roles.values()):
+            return {"ok": False, "error": "INVALID_ARM_ROLES"}
+        canonical_obj["arm_roles"] = roles
+    unsolv_set: set[str] = set()
+    if protocol.get("unsolvable_task_ids") is not None:
+        raw_unsolv = protocol.get("unsolvable_task_ids")
+        if not isinstance(raw_unsolv, (list, tuple)):
+            return {"ok": False, "error": "INVALID_UNSOLVABLE_TASK_IDS_TYPE"}
+        unsolv_ids = sorted({str(t).strip() for t in raw_unsolv if str(t).strip()})
+        if any(t not in set(task_ids) for t in unsolv_ids):
+            return {"ok": False, "error": "UNSOLVABLE_TASK_NOT_IN_TASK_IDS"}
+        unsolv_set = set(unsolv_ids)
+        canonical_obj["unsolvable_task_ids"] = unsolv_ids
+    if protocol.get("critical_task_ids") is not None:
+        raw_crit = protocol.get("critical_task_ids")
+        if not isinstance(raw_crit, (list, tuple)):
+            return {"ok": False, "error": "INVALID_CRITICAL_TASK_IDS_TYPE"}
+        crit_ids = sorted({str(t).strip() for t in raw_crit if str(t).strip()})
+        if any(t not in set(task_ids) for t in crit_ids):
+            return {"ok": False, "error": "CRITICAL_TASK_NOT_IN_TASK_IDS"}
+        if any(t in unsolv_set for t in crit_ids):
+            return {"ok": False, "error": "CRITICAL_TASK_MARKED_UNSOLVABLE_IN_LOCK"}
+        canonical_obj["critical_task_ids"] = crit_ids
+    if protocol.get("non_inferiority_delta") is not None:
+        try:
+            delta_val = _strict_float(protocol["non_inferiority_delta"], field="non_inferiority_delta")
+        except ValueError:
+            return {"ok": False, "error": "INVALID_NON_INFERIORITY_DELTA"}
+        if not (0.0 <= delta_val <= 1.0):
+            return {"ok": False, "error": "INVALID_NON_INFERIORITY_DELTA"}
+        canonical_obj["non_inferiority_delta"] = round(delta_val, 6)
     encoded = json.dumps(canonical_obj, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     digest = hashlib.sha256(encoded).hexdigest()
     return {
@@ -132,6 +169,22 @@ def build_preregistration_lock(protocol: Mapping[str, Any]) -> dict[str, Any]:
         "task_count": len(task_ids),
         "canonical_protocol": canonical_obj,
     }
+
+
+def _verify_preregistration_lock(lock: Mapping[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
+    if not isinstance(lock, Mapping):
+        return None, "INVALID_LOCK_TYPE"
+    sha = str(lock.get("protocol_sha256") or "").strip()
+    cp = lock.get("canonical_protocol")
+    if not _RE_SHA256_DIGEST.match(sha) or not isinstance(cp, Mapping):
+        return None, "MISSING_OR_INVALID_LOCK_DIGEST"
+    rebuilt = build_preregistration_lock(cp)
+    if not rebuilt.get("ok"):
+        return None, f"INVALID_LOCK_PROTOCOL:{rebuilt.get('error')}"
+    norm_sha = sha.split(":", 1)[-1].lower()
+    if rebuilt["protocol_sha256"] != norm_sha or rebuilt["canonical_protocol"] != dict(cp):
+        return None, "PREREGISTRATION_LOCK_DIGEST_MISMATCH"
+    return dict(rebuilt["canonical_protocol"]), None
 
 
 def evaluate_pre_race_bipolar_gate(
@@ -366,7 +419,9 @@ def _summarize_arm_zero_drop(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any
     solvable_pass = sum(1 for r in solvable_rows if str(r.get("outcome") or "").lower() == "pass")
     pass_rate = round(solvable_pass / solvable_attempted, 6) if solvable_attempted > 0 else 0.0
     infra_rate = round(infra_exceptions / attempted, 6) if attempted > 0 else 0.0
-    fdr = round(unsolvable_false_claims / unsolvable_total, 6) if unsolvable_total > 0 else 0.0
+    unsolvable_fpr = round(unsolvable_false_claims / unsolvable_total, 6) if unsolvable_total > 0 else 0.0
+    positive_claims_total = solvable_pass + unsolvable_false_claims
+    fdr_std = round(unsolvable_false_claims / positive_claims_total, 6) if positive_claims_total > 0 else 0.0
     return {
         "attempted": attempted,
         "solvable_attempted": solvable_attempted,
@@ -378,7 +433,10 @@ def _summarize_arm_zero_drop(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any
         "infra_exception_rate": infra_rate,
         "unsolvable_total": unsolvable_total,
         "unsolvable_abstains": unsolvable_abstains,
-        "false_discovery_rate": fdr,
+        "unsolvable_false_claims": unsolvable_false_claims,
+        "unsolvable_fpr": unsolvable_fpr,
+        "false_discovery_rate_std": fdr_std,
+        "false_discovery_rate": unsolvable_fpr,
         "marginal_total_usd": round(total_usd, 6),
         "total_wall_s": round(total_wall_s, 3),
         "missing_fingerprints": missing_fingerprints,
@@ -401,6 +459,11 @@ def evaluate_go_eval_spec(
     *,
     baseline_arm: str = "A0",
     candidate_arm: str = "A2",
+    strong_baseline_arm: str = "",
+    require_strong_baseline: bool = False,
+    preregistration_lock: Mapping[str, Any] | None = None,
+    expected_lock_sha256: str = "",
+    exploratory: bool = False,
     family_map: Mapping[str, str] | None = None,
     cost_multipliers: Sequence[float] = (0.5, 1.0, 3.0),
     max_infra_exception_rate: float = DEFAULT_MAX_INFRA_EXCEPTION_RATE,
@@ -418,7 +481,7 @@ def evaluate_go_eval_spec(
     mechanism_verdict: str = "UNVERIFIED",
     independence_verdict: str = "UNVERIFIED",
 ) -> dict[str, Any]:
-    """Run full GO-EVAL-SPEC v1.0 comparison between `baseline_arm` and `candidate_arm`."""
+    """Run full GO-EVAL-SPEC v1.0 comparison with optional preregistration lock & strong-baseline (`A3`) gate."""
     if mechanism_verdict not in VALID_TRIPARTITE_VERDICTS:
         raise ValueError(f"INVALID_MECHANISM_VERDICT:{mechanism_verdict}")
     if independence_verdict not in VALID_TRIPARTITE_VERDICTS:
@@ -441,24 +504,67 @@ def evaluate_go_eval_spec(
             "mechanism_verdict": mechanism_verdict,
             "independence_verdict": independence_verdict,
             "promoted": False,
+            "exploratory": bool(exploratory),
             **extra,
         }
 
     b_arm = str(baseline_arm or "").strip()
     c_arm = str(candidate_arm or "").strip()
+    s_arm = str(strong_baseline_arm or "").strip()
     if not b_arm or not c_arm or b_arm == c_arm:
         return _hold("HOLD_IDENTICAL_ARMS")
+    if s_arm and s_arm in (b_arm, c_arm):
+        return _hold("HOLD_IDENTICAL_STRONG_BASELINE_ARM")
+
+    locked_proto: dict[str, Any] | None = None
+    exp_lock_sha = str(expected_lock_sha256 or "").strip()
+    if exp_lock_sha:
+        if not _RE_SHA256_DIGEST.match(exp_lock_sha):
+            return _hold("HOLD_INVALID_EXPECTED_LOCK_SHA256")
+        if preregistration_lock is None:
+            return _hold("HOLD_MISSING_PREREGISTRATION_LOCK")
+    if preregistration_lock is not None:
+        locked_proto, lock_err = _verify_preregistration_lock(preregistration_lock)
+        if lock_err or locked_proto is None:
+            return _hold("HOLD_INVALID_PREREGISTRATION_LOCK", lock_error=lock_err)
+        if exp_lock_sha:
+            actual_sha = str(preregistration_lock.get("protocol_sha256") or "").strip().split(":", 1)[-1].lower()
+            if actual_sha != exp_lock_sha.split(":", 1)[-1].lower():
+                return _hold("HOLD_EXPECTED_LOCK_SHA256_MISMATCH", expected_lock_sha256=exp_lock_sha, actual_lock_sha256=actual_sha)
+        if family_map is None:
+            family_map = dict(locked_proto["family_map"])
+        elif {str(k).strip(): str(v).strip() for k, v in family_map.items()} != dict(locked_proto["family_map"]):
+            return _hold("HOLD_PREREGISTRATION_FAMILY_MAP_MISMATCH")
+        if "arm_roles" in locked_proto:
+            roles = locked_proto["arm_roles"]
+            if b_arm != roles["baseline_arm"] or c_arm != roles["candidate_arm"]:
+                return _hold("HOLD_PREREGISTRATION_ARM_ROLE_MISMATCH", locked_arm_roles=roles)
+            if not s_arm:
+                s_arm = roles["strong_baseline_arm"]
+            elif s_arm != roles["strong_baseline_arm"]:
+                return _hold("HOLD_PREREGISTRATION_ARM_ROLE_MISMATCH", locked_arm_roles=roles)
+
     if not trials:
         return _hold("HOLD_EMPTY_TRIALS", outcome="HOLD")
 
-    # Index trials by (arm, task_id, seed) and detect duplicates fail-closed.
+    # Index trials by (arm, task_id, seed) and detect malformed/duplicate seeds fail-closed.
     by_arm: dict[str, list[Mapping[str, Any]]] = {}
     indexed: dict[tuple[str, str, str], Mapping[str, Any]] = {}
     duplicates: list[str] = []
     for row in trials:
         arm = str(row.get("arm") or "").strip()
         tid = str(row.get("task_id") or "").strip()
-        s_key = str(row.get("seed", 0))
+        if "seed" not in row or row.get("seed") is None or isinstance(row.get("seed"), bool):
+            duplicates.append(f"MISSING_OR_INVALID_SEED:{arm}:{tid}")
+            continue
+        raw_seed = row.get("seed")
+        if isinstance(raw_seed, int):
+            s_key = str(raw_seed)
+        else:
+            s_key = str(raw_seed).strip()
+            if not s_key:
+                duplicates.append(f"MISSING_OR_INVALID_SEED:{arm}:{tid}")
+                continue
         if not arm or not tid:
             duplicates.append("MISSING_ARM_OR_TASK_ID")
             continue
@@ -473,13 +579,49 @@ def evaluate_go_eval_spec(
         return _hold("HOLD_DUPLICATE_OR_MALFORMED_TRIALS", outcome="HOLD", duplicates=duplicates)
 
     arm_summaries = {arm: _summarize_arm_zero_drop(rows) for arm, rows in sorted(by_arm.items())}
-    if b_arm not in arm_summaries or c_arm not in arm_summaries:
+    # Auto-bind canonical `A3` when present in unlocked trials; block bypassing canonical A3.
+    if locked_proto is None and "A3" in arm_summaries and "A3" not in {b_arm, c_arm}:
+        if not s_arm:
+            s_arm = "A3"
+        elif s_arm != "A3":
+            return _hold(
+                "HOLD_CANONICAL_A3_BYPASS",
+                requested_strong_baseline_arm=s_arm,
+                canonical_strong_baseline_arm="A3",
+                arm_summaries=arm_summaries,
+            )
+    required_arms = [b_arm, c_arm] + ([s_arm] if s_arm else [])
+    if locked_proto is not None and any(a not in set(locked_proto["arms"]) for a in required_arms):
+        return _hold("HOLD_PREREGISTRATION_ARM_MISMATCH", registered_arms=sorted(locked_proto["arms"]), required_arms=required_arms)
+    if any(a not in arm_summaries for a in required_arms):
         return _hold("HOLD_MISSING_REQUIRED_ARM", outcome="HOLD", present_arms=sorted(arm_summaries))
+
+    # Enforce per-row model_pins and typed seeds whenever preregistration_lock is supplied.
+    if locked_proto is not None:
+        locked_pins = locked_proto["model_pins"]
+        locked_typed_seeds = {(isinstance(s, str), str(s)) for s in locked_proto["seeds"]}
+        pin_mismatches: list[str] = []
+        seed_type_mismatches: list[str] = []
+        for arm in required_arms:
+            exp_pin = str(locked_pins.get(arm) or "").strip()
+            for row in by_arm.get(arm, ()):
+                tid = str(row.get("task_id") or "").strip()
+                raw_seed = row.get("seed")
+                s_key = str(raw_seed) if isinstance(raw_seed, int) else str(raw_seed).strip()
+                fp = str(row.get("model_fingerprint") or "").strip()
+                if fp != exp_pin:
+                    pin_mismatches.append(f"{arm}:{tid}:{s_key}:expected={exp_pin}:got={fp}")
+                if (isinstance(raw_seed, str), s_key) not in locked_typed_seeds:
+                    seed_type_mismatches.append(f"{arm}:{tid}:{raw_seed!r}")
+        if pin_mismatches:
+            return _hold("HOLD_PREREGISTRATION_MODEL_PIN_MISMATCH", mismatched_model_pins=pin_mismatches, arm_summaries=arm_summaries)
+        if seed_type_mismatches:
+            return _hold("HOLD_PREREGISTRATION_TASK_MISMATCH", seed_type_mismatches=seed_type_mismatches, arm_summaries=arm_summaries)
 
     # Enforce telemetry/cost/infra-flag integrity unless explicitly waived.
     if not allow_missing_metadata:
         meta_issues: dict[str, dict[str, int]] = {}
-        for arm in (b_arm, c_arm):
+        for arm in required_arms:
             s = arm_summaries[arm]
             bad_counts = {
                 k: s[k]
@@ -493,14 +635,16 @@ def evaluate_go_eval_spec(
 
     # Symmetric Infra Contamination Valve.
     contaminated_arms = [
-        arm for arm in (b_arm, c_arm)
+        arm for arm in required_arms
         if arm_summaries[arm]["infra_exception_rate"] > max_infra_exception_rate
     ]
     if contaminated_arms:
         return _hold("PAUSED_INFRA_CONTAMINATION", contaminated_arms=contaminated_arms, arm_summaries=arm_summaries)
 
     # Match paired observations on (task_id, seed) and verify symmetric metadata.
-    crit_set = {str(c) for c in critical_task_ids}
+    crit_set = {str(c).strip() for c in critical_task_ids if str(c).strip()}
+    if locked_proto is not None and locked_proto.get("critical_task_ids"):
+        crit_set |= {str(c).strip() for c in locked_proto["critical_task_ids"]}
     n11 = n10 = n01 = n00 = 0
     critical_regs: list[str] = []
     family_deltas: dict[str, list[float]] = {}
@@ -513,13 +657,69 @@ def evaluate_go_eval_spec(
     if not shared_keys:
         return _hold("HOLD_NO_PAIRED_OBSERVATIONS", outcome="HOLD")
 
+    s_keys: set[tuple[str, str]] = set()
+    if s_arm:
+        s_keys = {(tid, s_key) for (arm, tid, s_key) in indexed if arm == s_arm}
+        if s_keys != cand_keys or s_keys != base_keys:
+            return _hold(
+                "HOLD_UNPAIRED_TRIALS",
+                unpaired_count=len(base_keys ^ cand_keys) + len(s_keys ^ cand_keys),
+                strong_baseline_arm=s_arm,
+                arm_summaries=arm_summaries,
+            )
+
+    # Verify complete preregistered (task_id, seed) universe & family_map task coverage BEFORE scoring!
+    if locked_proto is not None:
+        expected_keys = {(str(t).strip(), str(s)) for t in locked_proto["task_ids"] for s in locked_proto["seeds"]}
+        if base_keys != expected_keys or cand_keys != expected_keys or (s_arm and s_keys != expected_keys):
+            return _hold(
+                "HOLD_PREREGISTRATION_TASK_MISMATCH",
+                missing_keys=sorted(f"{t}:{s}" for (t, s) in (expected_keys - (base_keys & cand_keys & (s_keys if s_arm else base_keys)))),
+                extra_keys=sorted(f"{t}:{s}" for (t, s) in ((base_keys | cand_keys | s_keys) - expected_keys)),
+                arm_summaries=arm_summaries,
+            )
+
+    present_task_ids = {tid for (tid, _) in shared_keys}
+    if family_map is not None:
+        expected_fmap_tids = {str(k).strip() for k in family_map if str(k).strip()}
+        missing_fmap_tids = sorted(expected_fmap_tids - present_task_ids)
+        if missing_fmap_tids:
+            return _hold(
+                "HOLD_MISSING_PREREGISTERED_TASKS",
+                missing_tasks=missing_fmap_tids,
+                arm_summaries=arm_summaries,
+            )
+
+    if crit_set:
+        missing_crit = sorted(crit_set - present_task_ids)
+        if missing_crit:
+            return _hold("HOLD_MISSING_CRITICAL_TASKS", missing_critical_tasks=missing_crit, arm_summaries=arm_summaries)
+        all_shared_seeds = {s_key for (_, s_key) in shared_keys}
+        missing_crit_seeds = sorted(
+            f"{cid}:{s_key}"
+            for cid in sorted(crit_set)
+            for s_key in sorted(all_shared_seeds)
+            if (cid, s_key) not in base_keys
+        )
+        if missing_crit_seeds:
+            return _hold("HOLD_MISSING_CRITICAL_TASKS", missing_critical_task_seeds=missing_crit_seeds, arm_summaries=arm_summaries)
+
     unsolvable_mismatches: list[str] = []
     family_mismatches: list[str] = []
+    locked_unsolv = (
+        set(locked_proto["unsolvable_task_ids"])
+        if (locked_proto is not None and "unsolvable_task_ids" in locked_proto)
+        else None
+    )
     for tid, s_key in shared_keys:
         b = indexed[(b_arm, tid, s_key)]
         c = indexed[(c_arm, tid, s_key)]
-        if bool(b.get("is_unsolvable")) != bool(c.get("is_unsolvable")):
+        b_uns = bool(b.get("is_unsolvable"))
+        c_uns = bool(c.get("is_unsolvable"))
+        if b_uns != c_uns:
             unsolvable_mismatches.append(f"{tid}:{s_key}")
+        if locked_unsolv is not None and (b_uns != (tid in locked_unsolv) or c_uns != (tid in locked_unsolv)):
+            unsolvable_mismatches.append(f"{tid}:{s_key}:lock")
         b_fam = str(b.get("family_id") or "").strip()
         c_fam = str(c.get("family_id") or "").strip()
         if b_fam != c_fam:
@@ -528,11 +728,33 @@ def evaluate_go_eval_spec(
             exp_fam = str(family_map.get(tid) or "").strip()
             if not exp_fam or (b_fam and b_fam != exp_fam):
                 family_mismatches.append(f"{tid}:{s_key}:expected={exp_fam}:got={b_fam}")
+        if s_arm:
+            s = indexed[(s_arm, tid, s_key)]
+            s_uns = bool(s.get("is_unsolvable"))
+            if s_uns != b_uns or s_uns != c_uns:
+                unsolvable_mismatches.append(f"{tid}:{s_key}:{s_arm}")
+            if locked_unsolv is not None and s_uns != (tid in locked_unsolv):
+                unsolvable_mismatches.append(f"{tid}:{s_key}:{s_arm}:lock")
+            s_fam = str(s.get("family_id") or "").strip()
+            if s_fam != b_fam or s_fam != c_fam:
+                family_mismatches.append(f"{tid}:{s_key}:{s_arm}:{s_fam}!={b_fam}")
+            elif family_map is not None:
+                exp_fam = str(family_map.get(tid) or "").strip()
+                if not exp_fam or (s_fam and s_fam != exp_fam):
+                    family_mismatches.append(f"{tid}:{s_key}:{s_arm}:expected={exp_fam}:got={s_fam}")
 
     if unsolvable_mismatches:
         return _hold("HOLD_MISMATCHED_TASK_METADATA", mismatched_unsolvable_keys=unsolvable_mismatches, arm_summaries=arm_summaries)
     if family_mismatches:
         return _hold("HOLD_FAMILY_ID_MISMATCH", mismatched_family_keys=family_mismatches, arm_summaries=arm_summaries)
+
+    if crit_set:
+        unsolvable_crit = sorted({
+            tid for (tid, s_key) in shared_keys
+            if tid in crit_set and bool(indexed[(b_arm, tid, s_key)].get("is_unsolvable"))
+        })
+        if unsolvable_crit:
+            return _hold("HOLD_CRITICAL_TASK_MARKED_UNSOLVABLE", critical_unsolvable_tasks=unsolvable_crit, arm_summaries=arm_summaries)
 
     for tid, s_key in shared_keys:
         b = indexed[(b_arm, tid, s_key)]
@@ -582,7 +804,6 @@ def evaluate_go_eval_spec(
         cluster_gain_ok = ci_lo > 0.0
 
     # Dual Cost-Sensitivity Pareto Frontier (0.5x / 1x / 3x cost penalty weights).
-    # Divide marginal & all-in USD by each arm's total attempted trials (unbiased when unsolvable tasks exist).
     base_usd = arm_summaries[b_arm]["marginal_total_usd"]
     cand_marginal_usd = arm_summaries[c_arm]["marginal_total_usd"]
     cand_all_in_usd = round(cand_marginal_usd + amort_usd, 6)
@@ -616,10 +837,90 @@ def evaluate_go_eval_spec(
     pareto_all_multipliers_win = all(p["candidate_wins_all_in"] for p in pareto) if pareto else True
     pareto_gate_ok = pareto_all_multipliers_win if require_all_cost_multipliers else pareto_any_all_in_win
 
+    # Strong simple baseline comparison (e.g. A3 simple retry/rule control).
+    enforce_strong_baseline = bool(require_strong_baseline or s_arm or (locked_proto is not None and "arm_roles" in locked_proto))
+    strong_baseline_report: dict[str, Any]
+    strong_baseline_ok = False
+    if not s_arm:
+        strong_baseline_report = {
+            "strong_baseline_arm": None,
+            "status": "MISSING_STRONG_BASELINE_UNVERIFIED",
+            "warning": "No strong simple baseline (e.g. A3) evaluated; set strong_baseline_arm or include A3 trials to enforce 3-arm promotion.",
+        }
+    else:
+        s_shared = sorted(s_keys & cand_keys)
+        s_unpaired = len(s_keys ^ cand_keys)
+        s_n11 = s_n10 = s_n01 = s_n00 = 0
+        s_crit_regs: list[str] = []
+        s_fam_deltas: dict[str, list[float]] = {}
+        for tid, s_key in s_shared:
+            sb = indexed[(s_arm, tid, s_key)]
+            sc = indexed[(c_arm, tid, s_key)]
+            if bool(sb.get("is_unsolvable")):
+                continue
+            sb_ok = str(sb.get("outcome") or "").lower() == "pass"
+            sc_ok = str(sc.get("outcome") or "").lower() == "pass"
+            if sb_ok and sc_ok:
+                s_n11 += 1
+            elif sb_ok and not sc_ok:
+                s_n10 += 1
+                if tid in crit_set:
+                    s_crit_regs.append(tid)
+            elif not sb_ok and sc_ok:
+                s_n01 += 1
+            else:
+                s_n00 += 1
+            fam = str(family_map[tid]).strip() if (family_map is not None and tid in family_map) else str(sb.get("family_id") or tid).strip()
+            s_fam_deltas.setdefault(fam, []).append((1.0 if sc_ok else 0.0) - (1.0 if sb_ok else 0.0))
+        s_mcn_p = _mcnemar_exact_two_sided_p(s_n01, s_n10)
+        s_fams = sorted(s_fam_deltas)
+        s_fmeans = [sum(s_fam_deltas[f]) / len(s_fam_deltas[f]) for f in s_fams]
+        s_rng = random.Random(seed + 17)
+        if len(s_fmeans) < 2:
+            s_ci_lo, s_ci_hi, s_ci_ok = 0.0, (s_fmeans[0] if s_fmeans else 0.0), False
+        else:
+            s_boot = sorted(
+                sum(s_fmeans[s_rng.randrange(len(s_fmeans))] for _ in range(len(s_fmeans))) / len(s_fmeans)
+                for _ in range(max(200, int(bootstrap_samples)))
+            )
+            s_ci_lo = _percentile(s_boot, 0.025)
+            s_ci_hi = _percentile(s_boot, 0.975)
+            s_ci_ok = s_ci_lo > 0.0
+        s_sig_ok = True if mp_lim is None else (s_mcn_p <= mp_lim)
+        strong_baseline_ok = (
+            s_unpaired == 0
+            and len(s_crit_regs) <= max_critical_regressions
+            and s_n01 > s_n10
+            and s_ci_ok
+            and s_sig_ok
+        )
+        strong_baseline_report = {
+            "strong_baseline_arm": s_arm,
+            "status": "BEATS_STRONG_BASELINE" if strong_baseline_ok else "DID_NOT_BEAT_STRONG_BASELINE",
+            "unpaired_count": s_unpaired,
+            "critical_regressions": s_crit_regs,
+            "mcnemar_2x2": {
+                "n11": s_n11,
+                "n10_regressions": s_n10,
+                "n01_wins": s_n01,
+                "n00": s_n00,
+                "exact_two_sided_p": s_mcn_p,
+                "max_mcnemar_p": mp_lim,
+                "gate_passed": s_sig_ok,
+            },
+            "family_clustered_bootstrap": {
+                "point_delta": round(sum(s_fmeans) / len(s_fmeans), 6) if s_fmeans else 0.0,
+                "ci_95": [round(s_ci_lo, 6), round(s_ci_hi, 6)],
+                "ci_lower_gt_zero": s_ci_ok,
+            },
+        }
+
     cand_unsolv = arm_summaries[c_arm]["unsolvable_total"]
-    cand_fdr = arm_summaries[c_arm]["false_discovery_rate"]
-    base_fdr = arm_summaries[b_arm]["false_discovery_rate"]
-    fdr_ok = True if cand_unsolv == 0 else (cand_fdr <= max_fdr and cand_fdr <= base_fdr + max_fdr_regression)
+    cand_unsolv_fpr = arm_summaries[c_arm]["unsolvable_fpr"]
+    base_unsolv_fpr = arm_summaries[b_arm]["unsolvable_fpr"]
+    cand_fdr_std = arm_summaries[c_arm]["false_discovery_rate_std"]
+    base_fdr_std = arm_summaries[b_arm]["false_discovery_rate_std"]
+    fdr_ok = True if cand_unsolv == 0 else (cand_unsolv_fpr <= max_fdr and cand_unsolv_fpr <= base_unsolv_fpr + max_fdr_regression)
 
     crit_ok = len(critical_regs) <= max_critical_regressions
     if not crit_ok:
@@ -630,9 +931,15 @@ def evaluate_go_eval_spec(
         outcome_verdict = "HOLD_UNPAIRED_TRIALS"
     elif cluster_gain_ok and n01 > n10:
         if not mcnemar_gate_ok:
-            outcome_verdict = "HOLD_MCNEMAR_NOT_SIGNIFICANT"
+            outcome_verdict = "CANDIDATE_WATCH" if exploratory else "HOLD_MCNEMAR_NOT_SIGNIFICANT"
         elif not quality_only and not pareto_gate_ok:
             outcome_verdict = "HOLD_PARETO_COST_LOSS"
+        elif enforce_strong_baseline and not s_arm:
+            outcome_verdict = "CANDIDATE_WATCH" if exploratory else "HOLD_MISSING_STRONG_BASELINE"
+        elif enforce_strong_baseline and not strong_baseline_ok:
+            outcome_verdict = "HOLD_DID_NOT_BEAT_STRONG_BASELINE"
+        elif exploratory:
+            outcome_verdict = "CANDIDATE_WATCH"
         else:
             outcome_verdict = "PROMOTE"
     elif n10 > n01:
@@ -641,7 +948,8 @@ def evaluate_go_eval_spec(
         outcome_verdict = "NO_SIGNIFICANT_GAIN"
 
     overall_admitted = (
-        outcome_verdict == "PROMOTE"
+        not exploratory
+        and outcome_verdict == "PROMOTE"
         and mechanism_verdict == "VERIFIED"
         and independence_verdict == "VERIFIED"
     )
@@ -653,8 +961,11 @@ def evaluate_go_eval_spec(
         "mechanism_verdict": mechanism_verdict,
         "independence_verdict": independence_verdict,
         "promoted": overall_admitted,
+        "exploratory": bool(exploratory),
         "baseline_arm": b_arm,
         "candidate_arm": c_arm,
+        "strong_baseline_arm": s_arm or None,
+        "strong_baseline_check": strong_baseline_report,
         "paired_solvable_count": n_pairs,
         "unpaired_count": unpaired_count,
         "independent_family_count": n_fam,
@@ -669,8 +980,12 @@ def evaluate_go_eval_spec(
         },
         "fdr_gate": {
             "unsolvable_total": cand_unsolv,
-            "baseline_fdr": base_fdr,
-            "candidate_fdr": cand_fdr,
+            "baseline_unsolvable_fpr": base_unsolv_fpr,
+            "candidate_unsolvable_fpr": cand_unsolv_fpr,
+            "baseline_fdr_std": base_fdr_std,
+            "candidate_fdr_std": cand_fdr_std,
+            "baseline_fdr": base_unsolv_fpr,
+            "candidate_fdr": cand_unsolv_fpr,
             "max_fdr": max_fdr,
             "max_fdr_regression": max_fdr_regression,
             "passed": fdr_ok,

@@ -202,9 +202,12 @@ def main() -> int:
 
     tracked = tracked_files(failures)
     forbidden_names = {".env", ".env.local", ".env.production", "credentials.json"}
+    compiled_suffixes = {".pyc", ".pyo", ".pyd"}
     for path in tracked:
         if path.name in forbidden_names or path.suffix in {".pem", ".p12", ".key"}:
             failures.append(f"tracked credential-like file: {rel(path)}")
+        if path.suffix.lower() in compiled_suffixes or "__pycache__" in path.parts:
+            failures.append(f"tracked compiled cache artifact: {rel(path)}")
 
     if not (ROOT / ".git").exists():
         warnings.append(".git not available; tracked-file checks may be incomplete")

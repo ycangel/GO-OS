@@ -4,6 +4,22 @@ All notable changes to GO OS are documented here.
 
 ## Unreleased
 
+### Hardened Evaluation, Scaffolding Sunset & Anti-Simpson Attribution (`go-os-guard v0.8.0` — 2026-12-28)
+
+- **Hardened `go_os_guard.eval_spec` (`GO-EVAL-SPEC v1.0`)**:
+  - Added cryptographic SHA-256 preregistration lock verification (`--lock-file`, `--expected-lock-sha256`), binding `arms`, `arm_roles`, `task_ids`, `family_map`, typed `seeds` (blocking `1` vs `"1"` aliasing), per-row `model_pins`, `unsolvable_task_ids`, `critical_task_ids`, and `non_inferiority_delta` — catching symmetric dropped tasks and post-hoc threshold edits fail-closed.
+  - Added canonical strong simple baseline (`A3`) auto-binding and anti-bypass gate (`--strong-baseline-arm`, `--require-strong-baseline`, `HOLD_CANONICAL_A3_BYPASS`), `--exploratory` (`CANDIDATE_WATCH` cap), and split `unsolvable_fpr` / `false_discovery_rate_std` reporting.
+- **Autonomous Scaffolding Sunset & Crutch-Ablation Loop (`go_os_guard.scaffolding_sunset` + `go-os-guard sunset`)**:
+  - Added manifest validation (`PERMANENT_INVARIANT` vs `DISPOSABLE_SCAFFOLD`), event triggers (`T-RUNTIME`, `T-MILESTONE`, `T-TTL`, `T-ENTROPY`), fail-closed leave-one-out ablation evaluation (with anti-seed-inflation `unique_solvable_tasks >= 50` TOST gate, whitespace-variant outcome hardening, and locked `non_inferiority_delta` verification), and lifecycle state machine (`ACTIVE -> QUARANTINED -> SUNSET_PR -> RETIRED`).
+- **5-Bucket 3-Proof Failure Attribution & Dual-Mix Simpson's-Paradox Guard (`go_os_guard.attribution_guard` + `go-os-guard attribution-check`)**:
+  - Enforces 5 mutually exclusive failure buckets (`justified_choice`, `missing_candidate` split into `filtered_out` vs `generator_gap`, `verified_ranking_error` requiring all 3 simultaneous proofs, `interaction_assumption_dependent`, `insufficient_evidence`), reports `undecided_to_error_false_blame_per_100` (with strict finite `[0, 100]` CLI threshold validation), computes unrounded Dual-Mix Simpson's-paradox checks (rejecting normalized duplicate weights, preserving `novel_unresolved_strata` even when all records are novel, and failing closed under `--fail-on-simpson` on both reversals and indeterminate checks), and validates caller-supplied pre-decision invariance fields (`stratum`, `selected_probe`, `list[str]` candidate IDs, optional distinct `post_decision_digest`).
+- **Hardened Tracked-File & Compiled-Cache Leak Firewall (`go_os_guard.public_leak_guard` + root `.gitignore` + CI)**:
+  - Added binary printable-string scanning (`scan_binary_bytes`), `--tracked-only` (`git ls-files -z`) & `--reject-compiled-artifacts` fail-closed flags, root `.gitignore`, `[tool.setuptools.exclude-package-data]`, and CI checks verifying zero compiled cache artifacts (`*.pyc`, `*.pyo`, `*.pyd`, `__pycache__`) in git-tracked files and built sdist/wheel archives.
+- **Hardened `exec_verifier.classify_probe_execution`**:
+  - Isolates `SIGNAL_OR_OOM_TERMINATION`, `TIMEOUT`, `INFRA_OR_EMPTY_FAILURE`, and probe-local `NameError` from inflating valid probe counts.
+- **Plain-Language Governance Guide & Runnable Examples**:
+  - Added [`docs/TWO_TIER_GOVERNANCE_AND_SUNSET.md`](docs/TWO_TIER_GOVERNANCE_AND_SUNSET.md) documenting `Tier 1 Fast-Lab` vs `Tier 2 Release-Gate` two-tier governance, plus runnable fixtures (`sunset_demo_drop.json`, `sunset_demo_keep.json`, `attribution_simpson_demo.json`) and adversarial regression suite (`packages/go_os_guard/tests/test_v080_primitives.py`).
+
 ### Self-Evolving Agent Harness (`go-os-guard v0.7.0b1` · `Gen-18` Milestone — 2026-12-22)
 
 - Shipped `go_os_guard.harness` (100% pure Python stdlib, 0 third-party dependencies), containing the 4 runtime primitives proven by our first statistically significant, zero-sealed-regression autonomous harness promotion (`Gen-18`: strict `pass^3` `67.5% → 77.5%` [`+10.0 pp`], trial pass `73.3% → 82.5%`, `6 wins / 0 losses` [`McNemar p = 0.03125`], `0` sealed holdout regressions, `0.0%` unsolvable FDR):
