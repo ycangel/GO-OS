@@ -96,3 +96,11 @@ jobs:
           test $? -eq 0 || exit 1
           PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard attribution-check --action audit --input-file packages/go_os_guard/examples/attribution_simpson_demo.json --fail-on-simpson >/dev/null
           test $? -eq 2 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard progress-guard --demo-theater >/dev/null
+          test $? -eq 2 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard progress-guard --demo-healthy >/dev/null
+          test $? -eq 0 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard progress-guard --demo-parked --action audit >/dev/null
+          test $? -eq 0 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard progress-guard --demo-parked --action admit-next-round >/dev/null
+          test $? -eq 2 || exit 1

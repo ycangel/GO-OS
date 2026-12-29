@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Python 3.10+ · 零依赖](https://img.shields.io/badge/go--os--guard-v0.8.0_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
+[![Python 3.10+ · 零依赖](https://img.shields.io/badge/go--os--guard-v0.9.0_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
 [![由 PIX Moving 发起](https://img.shields.io/badge/Originated_by-PIX_Moving_(pixmoving.com)-111827.svg)](https://www.pixmoving.com)
 
 [English](README.md) · [⚡ 最新里程碑（`Gen-18`）](#gen18-milestone) · [一句话接入你的 Agent](#bring-your-own-agent) · [60 秒可复现演示](#deterministic-walkthrough) · [软硬件与工业设计 RSI 实战](#full-stack-rsi) · [真实实证](#真实工程实证含诚实淘汰与自我修正) · [文档与规范](#仓库导航与-v05-权威文档)
@@ -16,7 +16,12 @@
 
 > **你的 Agent 已经能写代码、跑仿真、审机械结构了——但谁来拦住它们“写假绿单测、把加速比注水成 `3.6×`、往主干悄悄塞 `except Exception: pass`”？**
 >
-> **GO OS（哥德尔组织操作系统）** 补上 `CI → CD` 之后的第三条闭环 **CC（持续认知 · Continuous Cognition）**：零依赖确定性 CI 门禁、**防作弊预登记与自主拆脚手架（Scaffolding Sunset）闸门**、**`Gen-18` 自进化 Agent Harness 原语**（[`packages/go_os_guard`](packages/go_os_guard/README.md)，`v0.8.0`），以及把真实踩坑和人类否决沉淀为可复用 CI 护栏的「**认知体（Cognitive Twin）**」。
+> **GO OS（哥德尔组织操作系统）** 补上 `CI → CD` 之后的第三条闭环 **CC（持续认知 · Continuous Cognition）**：零依赖确定性 CI 门禁、**防作弊预登记、自主拆脚手架与反剧场空转熔断（Progress Guard）闸门**、**`Gen-18` 自进化 Agent Harness 原语**（[`packages/go_os_guard`](packages/go_os_guard/README.md)，`v0.9.0`），以及把真实踩坑和人类否决沉淀为可复用 CI 护栏的「**认知体（Cognitive Twin）**」。
+
+<a id="v090-release"></a>
+
+> **🛡️ `go-os-guard v0.9.0` 正式更新 — 反“审计剧场”空转硬熔断器与真实事故复盘（`726:1` 仪式计算比）**  
+> 在我们内部一条研究线发生 **129 轮“全绿空转”生产事故**（单轮真实计算 `3.51s` vs 审校仪式 `2,547.90s`、`main` 连续 `18` 天零合入，而 `v0.8.0` 全套门禁竟零报警）后，我们公开了完整 [**生产事故复盘**](docs/POSTMORTEM_AUDIT_THEATER.zh-CN.md) 并推出 **`go-os-guard progress-guard`**：在第 3 轮确定性掐断高仪式/零增量内卷、直扫 Git 历史（`--action audit-git`），并将零 Token **诚实休眠（`PARKED_EXTERNAL_BLOCKER`）** 设为合法一等公民。
 
 <a id="v080-release"></a>
 
@@ -36,7 +41,7 @@
   <a href="assets/go-os-overview.svg"><img src="assets/go-os-overview.svg" width="100%" alt="GO OS 持续认知架构总览"></a>
 </p>
 
-> **由 [PIX Moving](https://www.pixmoving.com) 发起并在内部工程实践中使用** · **规范基线：** `v0.5.0`（**奠基版本**） · **可执行验证与 Harness 工具包：** [`packages/go_os_guard`](packages/go_os_guard/README.md)（`v0.8.0`）
+> **由 [PIX Moving](https://www.pixmoving.com) 发起并在内部工程实践中使用** · **规范基线：** `v0.5.0`（**奠基版本**） · **可执行验证与 Harness 工具包：** [`packages/go_os_guard`](packages/go_os_guard/README.md)（`v0.9.0`）
 
 ---
 
@@ -99,6 +104,10 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard sunset --action eval-abla
 # 6. 5 桶三证归因与双口径防辛普森反转（实测暴露实际比例 +2.0 vs 共同固定比例 -2.0 反转，退出码 2）：
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard attribution-check --action audit \
   --input-file packages/go_os_guard/examples/attribution_simpson_demo.json --fail-on-simpson
+
+# 7. 反“审计剧场”空转硬熔断器（回放 726:1 真实事故第 3 轮跳闸退出码 2 vs 真实训练放行退出码 0）：
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard progress-guard --demo-theater
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard progress-guard --demo-healthy
 ```
 
 **本机安装 CLI（兼容 Ubuntu 24.04 / Debian 12 / macOS 的 `PEP 668` 规范）：**

@@ -57,6 +57,11 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard sunset --action eval-abla
 # 7. 5-Bucket 3-Proof Attribution & Dual-Mix Simpson's-Paradox Guard (flags +2.0 actual vs -2.0 standardized reversal, exit 2)
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard attribution-check --action audit \
   --input-file packages/go_os_guard/examples/attribution_simpson_demo.json --fail-on-simpson
+
+# 8. Anti-Theater Progress Circuit Breaker (trips 726:1 ceremony loop at Round 3 exit 2; admits healthy progress exit 0)
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard progress-guard --demo-theater
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard progress-guard --demo-healthy
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard progress-guard --demo-parked --action audit
 ```
 
 ### Install as a CLI (`PEP 668`-Safe on Ubuntu 24.04 / Debian 12 / macOS)
@@ -77,6 +82,7 @@ python3 -m venv .venv && .venv/bin/pip install -e packages/go_os_guard
 
 | Module | Status | Purpose |
 | --- | --- | --- |
+| `progress_guard.py` | **Stable (`0.9.0`)** | Deterministic Anti-Theater & Real-Progress Circuit Breaker (`CEREMONY_TO_COMPUTE_BREAKER`, `FROZEN_INPUT_RECYCLE_BREAKER` with `A-B-A-B` & `<30s` anti-spoofing, `MAINLINE_DRIFT_BREAKER`, live `--action audit-git`, and zero-token `PARKED_EXTERNAL_BLOCKER` Honest Sleep) |
 | `harness/` (`edge_probe`, `harness_guards`, `transactional_checkpoint`, `monotonic_rescue`, `path_guard`) | **Stable (`0.8.0`)** | Gen-18 self-evolving coding-agent runtime primitives proven at `p = 0.03125` (`+10.0 pp pass^3`, 0 sealed regressions, `0.0%` unsolvable FDR): confined offline edge probe, spec-contract pre-submit checklist & loop breaker, binary-safe atomic workspace rollback, and strictly monotonic failure rescue |
 | `ast_guard.py` (`GO-AST-000..010`) | **Stable (`0.8.0`)** | Zero-token Python AST CI invariants + repo-relative POSIX line ratchets + symlink confinement |
 | `eval_spec.py` (`GO-EVAL-SPEC v1.0`) | **Stable (`0.8.0`)** | SHA-256 preregistration lock + `--expected-lock-sha256` verification, canonical `A3` strong-baseline anti-bypass, Bipolar Canary Gate, Null Control `N0`, paired McNemar (`p <= 0.05` default), family-clustered Bootstrap CI, `0.5× / 1× / 3×` Pareto cost frontier, split `unsolvable_fpr` / `false_discovery_rate_std` |

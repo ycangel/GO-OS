@@ -4,6 +4,17 @@ All notable changes to GO OS are documented here.
 
 ## Unreleased
 
+### Anti-Theater Circuit Breaker & Honest-Sleep Governance (`go-os-guard v0.9.0` — 2026-12-29)
+
+- **Deterministic Anti-Theater & Real-Progress Circuit Breaker (`go_os_guard.progress_guard` + `go-os-guard progress-guard`)**:
+  - Enforces 4 zero-LLM mechanical invariants to stop multi-agent "Audit Theater" (high commit/review velocity on frozen data with near-zero real computation and zero mainline delivery):
+    1. `CEREMONY_TO_COMPUTE_BREAKER`: Trips when `ceremony_sec / compute_sec` exceeds `max_ceremony_ratio` (default `5.0`) across `max_ceremony_streak` (default `3`) consecutive rounds (replaying our `725.9 : 1` incident trace trips deterministically at Round 3).
+    2. `FROZEN_INPUT_RECYCLE_BREAKER`: Caps non-delta rounds per `external_input_sha256` across the ledger window (resisting `A-B-A-B` two-panel ping-pong evasion) and blocks `< 30s` toy runs or recycled output digests from spoofing `has_real_delta = true`.
+    3. `MAINLINE_DRIFT_BREAKER` & Direct Git Audit (`--action audit-git`): Fails closed when unmerged branch commits reach `25`, hours without a `main` merge exceed `72h`, or recent Git commits are dominated by ceremony files (`protocol*.md`, `review*.md`, `*.sha256`, `prereg*`, `evidence/`).
+    4. First-Class Zero-Token Honest Sleep (`PARKED_EXTERNAL_BLOCKER`): Legalizes zero-token hibernation with an explicit `blocker_ticket_ref` (`PARKED_HONEST_SLEEP`: `--action audit` exits `0`, `--action admit-next-round` exits `2`, and retroactive whitewashing of prior theater rounds is rejected).
+- **Bilingual Production Postmortem & Runnable Incident Replay**:
+  - Published [`docs/POSTMORTEM_AUDIT_THEATER.md`](docs/POSTMORTEM_AUDIT_THEATER.md) and [`docs/POSTMORTEM_AUDIT_THEATER.zh-CN.md`](docs/POSTMORTEM_AUDIT_THEATER.zh-CN.md) documenting the real 129-round (`726:1` ceremony-to-compute, 18-day zero `main` merge) failure under `v0.8.0` and its 4-hour turnaround, plus runnable fixtures (`progress_theater_incident_replay.json`, `progress_healthy_demo.json`) and adversarial test suite (`packages/go_os_guard/tests/test_progress_guard.py`).
+
 ### Hardened Evaluation, Scaffolding Sunset & Anti-Simpson Attribution (`go-os-guard v0.8.0` — 2026-12-28)
 
 - **Hardened `go_os_guard.eval_spec` (`GO-EVAL-SPEC v1.0`)**:

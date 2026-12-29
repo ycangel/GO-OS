@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/ycangel/GO-OS/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Python 3.10+ · Zero Dependencies](https://img.shields.io/badge/go--os--guard-v0.8.0_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
+[![Python 3.10+ · Zero Dependencies](https://img.shields.io/badge/go--os--guard-v0.9.0_%C2%B7_0_deps-brightgreen.svg)](packages/go_os_guard/README.md)
 [![Originated by PIX Moving](https://img.shields.io/badge/Originated_by-PIX_Moving_(pixmoving.com)-111827.svg)](https://www.pixmoving.com)
 
 [中文首页](README.zh-CN.md) · [⚡ What's New (`Gen-18`)](#gen18-milestone) · [1-Paste Agent Setup](#bring-your-own-agent) · [60s Walkthrough](#deterministic-walkthrough) · [Full-Stack RSI at PIX Moving](#full-stack-rsi) · [Empirical Reality Check](#empirical-reality-check-including-honest-rejections) · [Docs & Specs](#repository-map--canonical-v05-documentation)
@@ -16,7 +16,12 @@
 
 > **Your agents already write code, run simulations, and audit CAD assemblies. Who stops them from faking green tests, inflating benchmarks `3.6×`, or sneaking `except Exception: pass` into `main`?**
 >
-> **GO OS (Gödel Organization Operating System)** adds the missing third loop after `CI → CD`: **CC (Continuous Cognition)** — zero-dependency deterministic CI guardrails, **anti-cheat preregistration & scaffolding-sunset gates**, and **Gen-18 self-evolving agent harness primitives** ([`packages/go_os_guard`](packages/go_os_guard/README.md), `v0.8.0`), anti-cheat statistical & physical evaluation, and a portable **Cognitive Twin** that turns real failures and human vetoes into reusable CI guardrails.
+> **GO OS (Gödel Organization Operating System)** adds the missing third loop after `CI → CD`: **CC (Continuous Cognition)** — zero-dependency deterministic CI guardrails, **anti-cheat preregistration, scaffolding-sunset & anti-theater circuit-breaker gates**, and **Gen-18 self-evolving agent harness primitives** ([`packages/go_os_guard`](packages/go_os_guard/README.md), `v0.9.0`), anti-cheat statistical & physical evaluation, and a portable **Cognitive Twin** that turns real failures and human vetoes into reusable CI guardrails.
+
+<a id="v090-release"></a>
+
+> **🛡️ New in `go-os-guard v0.9.0` — Anti-Theater Circuit Breaker & Production Postmortem (`726:1` Ceremony-to-Compute)**  
+> After one of our own research swarms spun **129 "all-green" rounds** (`3.51s` compute vs `2,547.90s` review ceremony per round, `18` days with `0` merges to `main`) without tripping a single `v0.8.0` check, we published the full [**Production Postmortem**](docs/POSTMORTEM_AUDIT_THEATER.md) and built **`go-os-guard progress-guard`** — halting high-ceremony/zero-delta loops at **Round 3**, inspecting live Git history (`--action audit-git`), and making zero-token **Honest Sleep (`PARKED_EXTERNAL_BLOCKER`)** a first-class state.
 
 <a id="v080-release"></a>
 
@@ -36,7 +41,7 @@
   <a href="assets/go-os-overview.svg"><img src="assets/go-os-overview.svg" width="100%" alt="GO OS Continuous Cognition Architecture Overview"></a>
 </p>
 
-> **Originated and used internally at [PIX Moving](https://www.pixmoving.com)** · **Spec Baseline:** `v0.5.0` (**Foundation Release**) · **Executable Verification & Harness Kit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.8.0`)
+> **Originated and used internally at [PIX Moving](https://www.pixmoving.com)** · **Spec Baseline:** `v0.5.0` (**Foundation Release**) · **Executable Verification & Harness Kit:** [`packages/go_os_guard`](packages/go_os_guard/README.md) (`v0.9.0`)
 
 ---
 
@@ -102,6 +107,10 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard sunset --action eval-abla
 # 6. 5-Bucket Attribution & Dual-Mix Simpson's-Paradox Guard (exposes +2.0 actual vs -2.0 standardized reversal, exit 2):
 PYTHONPATH=packages/go_os_guard python3 -m go_os_guard attribution-check --action audit \
   --input-file packages/go_os_guard/examples/attribution_simpson_demo.json --fail-on-simpson
+
+# 7. Anti-Theater Progress Circuit Breaker (trips 726:1 ceremony loop at Round 3 exit 2 vs admits real delta exit 0):
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard progress-guard --demo-theater
+PYTHONPATH=packages/go_os_guard python3 -m go_os_guard progress-guard --demo-healthy
 ```
 
 **Install locally (`PEP 668`-safe on Ubuntu 24.04 / Debian 12 / macOS):**
