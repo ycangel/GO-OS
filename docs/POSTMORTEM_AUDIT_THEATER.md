@@ -56,18 +56,17 @@ Per GO OS's core principle — **compile real failures into zero-token determini
 
 `go-os-guard v0.9.0` introduces [`go_os_guard/progress_guard.py`](../packages/go_os_guard/go_os_guard/progress_guard.py) (`go-os-guard progress-guard`), a zero-dependency, fail-closed **Anti-Theater & Real-Progress Circuit Breaker** enforcing four mechanical invariants:
 
-1. **`CEREMONY_TO_COMPUTE_BREAKER` (`max_ceremony_ratio = 5.0`, `streak = 3`)**:
-   - Tracks `ceremony_sec / compute_sec` per active round (treating `compute_sec = 0` with `ceremony_sec > 0` as infinite exceedance).
-   - Three consecutive rounds above `5.0×` immediately trip `THEATER_BREAKER_TRIPPED` (exit code `2`).
-   - Replaying the 18-round `725.9 : 1` incident trace (`go-os-guard progress-guard --demo-theater`) halts deterministically at **Round 3 (`R51`)**, preventing the remaining `126` wasted rounds.
-2. **`FROZEN_INPUT_RECYCLE_BREAKER` (`max_same_input_rounds = 3`)**:
-   - Counts non-delta rounds per `external_input_sha256` across the window (defeating `A-B-A-B` two-dataset ping-pong evasion).
-   - Anti-spoofing floor: a round cannot claim `has_real_delta = true` unless it produces a novel 64-hex `output_artifact_sha256` distinct from `external_input_sha256` and all prior outputs **and** executes at least `min_real_delta_compute_sec` (default `30.0s`), blocking `3.51s` CPU toy reweightings from resetting the counter.
-3. **`MAINLINE_DRIFT_BREAKER` & Direct Git Audit (`--action audit-git`)**:
-   - Halts when unmerged branch commits reach `25` or hours without a `main` merge exceed `72.0h`.
-   - `--action audit-git --repo-root <path>` inspects live Git history directly (zero reliance on agent self-reporting), flagging both mainline drift and ceremony-file dominance (`protocol*.md`, `review*.md`, `*.sha256`, `prereg*`, `evidence/`).
+1. **`CEREMONY_TO_COMPUTE_BREAKER` (`max_ceremony_ratio = 5.0` streak `3`, OR 3-round cumulative window ratio `> 3.0`)**:
+   - Tracks both per-round `ceremony_sec / compute_sec` streaks (`>= 3` consecutive rounds above `5.0×`) and the 3-round sliding-window cumulative ratio `sum(ceremony_sec) / sum(compute_sec) > 3.0` (so inserting one cheap `1s / 10s` round between two `1,000s / 10s` ceremony rounds still trips at `66.7 : 1`).
+   - Replaying the constructed 18-round `R49–R66` batch synthesized at the observed `725.9 : 1` mean (`go-os-guard progress-guard --demo-theater`) trips the per-round ceremony and frozen-input breakers at **Round 3 (`R51`)**, leaving `15` subsequent rounds in that 18-round batch (`3` subsequent rounds in the 6-round JSON fixture [`progress_theater_incident_replay.json`](../packages/go_os_guard/examples/progress_theater_incident_replay.json), or `78` post-`R51` rounds relative to the full `129`-round incident). Because those fixtures also carry the terminal branch snapshot (`241` unmerged commits, `429.0h`), `MAINLINE_DRIFT_BREAKER` already fires on a 1-round prefix of the terminal state; pinpointing the earliest historical trip across `R1–R129` for the combined 4-breaker suite would require per-round historical mainline snapshots.
+2. **`FROZEN_INPUT_RECYCLE_BREAKER` (`max_same_input_rounds = 3`, `max_global_non_delta_streak = 3`)**:
+   - Caps both cumulative non-delta rounds per `external_input_sha256` (`3`) and consecutive non-delta rounds across any inputs (`3`, defeating `A-B-A-B` two-dataset ping-pong and multi-input zero-delta churn at Round 3).
+   - **5-part anti-spoofing floor**: a round is counted as a verified compute delta (`verified_delta_rounds`) only when `has_real_delta = true`, `output_artifact_sha256` is a novel 64-hex digest distinct from `external_input_sha256` and all prior outputs, `compute_sec >= min_real_delta_compute_sec` (`30.0s`), **and** `eval_metric_delta` is a non-zero finite number. Self-reported `merged_to_main = true` requires a unique 40-hex `merge_commit_sha`, is tracked separately in `verified_merge_rounds`, and **never** grants compute delta or resets frozen-input / non-delta counters.
+3. **`MAINLINE_DRIFT_BREAKER` & Direct Git Audit (`--action audit-git`, `12` commits / `48.0h`)**:
+   - Halts when unmerged branch commits reach `12` or unmerged backlog age exceeds `48.0h`.
+   - `--action audit-git --repo-root <path>` inspects live Git history directly (measuring the oldest unmerged commit age on `main..HEAD` so unrelated commits on `main` cannot clear a stale branch, failing closed on dirty working trees unless `--allow-dirty-worktree` is passed, and flagging ceremony-file dominance across `protocol*.md`, `review*.md`, `*.sha256`, `prereg*`, `evidence/`).
 4. **First-Class Zero-Token Honest Sleep (`PARKED_EXTERNAL_BLOCKER`)**:
-   - Repeals "never leave an idle gap" incentives. When real data, hardware, or human sign-off is blocked, the **only** compliant transition is filing an explicit `blocker_ticket_ref` with `zero_token_sleep = true` (`verdict = PARKED_HONEST_SLEEP`, which passes `--action audit` while returning exit `2` on `--action admit-next-round` so zero new rounds execute until unblocked). Prior theater rounds cannot be whitewashed by retroactively switching to `PARKED_EXTERNAL_BLOCKER`.
+   - Repeals "never leave an idle gap" incentives. When real data, hardware, or human sign-off is blocked, the **only** compliant transition is filing explicit `blocker_ticket_ref`, `blocker_reason`, `unblock_condition`, and `zero_token_sleep = true` (`--action audit` exits `0` with `verdict = PARKED_HONEST_SLEEP`; `--action admit-next-round` exits `2` with `ok = false, verdict = PARKED_ADVANCE_BLOCKED` so zero new rounds execute until unblocked). Demo flags and live input flags are strictly mutually exclusive, and prior theater rounds cannot be whitewashed by retroactively switching to `PARKED_EXTERNAL_BLOCKER`.
 
 ### Reproduce in 5 Seconds
 
@@ -93,4 +92,4 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard progress-guard --action a
 Within **4 hours** of halting `R130+` micro-slicing, repealing the anti-idle busywork mandate, switching exploratory training to Tier 1 lightweight self-checks, and enforcing real-progress targets on that research track:
 - The 18-day zero-merge drought on `main` was broken with clean, dual-reviewed consolidation merges (`30/30` unit tests passing);
 - Synthetic micro-rounds ceased;
-- The agents launched real `10,800`-step multi-step world-model training and `305`-input visual closed-loop replay on dedicated compute accelerators.
+- The agents executed real `10,800`-step multi-step world-model training on dedicated compute accelerators and completed `305`-item open-dataset asset verification and closed-loop evaluation harness deployment/integration (with full closed-loop scenario benchmark scoring queued next).

@@ -31,14 +31,18 @@ from go_os_guard.eval_spec import (
 from go_os_guard.exec_verifier import decide_audit_tier
 from go_os_guard.physical_oracle import audit_source_file_anticheat, run_physical_oracle_verification
 from go_os_guard.progress_guard import (
+    DEFAULT_CEREMONY_WINDOW_ROUNDS,
     DEFAULT_MAX_CEREMONY_RATIO,
     DEFAULT_MAX_CEREMONY_STREAK,
     DEFAULT_MAX_GIT_CEREMONY_FILE_RATIO,
+    DEFAULT_MAX_GLOBAL_NON_DELTA_STREAK,
     DEFAULT_MAX_HOURS_WITHOUT_MAIN_MERGE,
     DEFAULT_MAX_SAME_INPUT_ROUNDS,
     DEFAULT_MAX_UNMERGED_COMMITS,
+    DEFAULT_MAX_WINDOW_CEREMONY_RATIO,
     DEFAULT_MIN_COMMITS_FOR_GIT_RATIO,
     DEFAULT_MIN_REAL_DELTA_COMPUTE_SEC,
+    SCHEMA_VERSION as PROGRESS_GUARD_SCHEMA_VERSION,
     audit_git_repository_progress,
     build_demo_healthy_payload,
     build_demo_parked_payload,
@@ -579,8 +583,52 @@ def cmd_harness_demo(args: argparse.Namespace) -> int:
     return 0 if ok else 2
 
 
+def _reject_progress_guard_conflict(detail: str) -> int:
+    err_out = {
+        "schema_version": PROGRESS_GUARD_SCHEMA_VERSION,
+        "ok": False,
+        "verdict": "INVALID_INPUT_FAIL_CLOSED",
+        "admit_next_round": False,
+        "error": "CONFLICTING_INPUT_SOURCES",
+        "detail": detail,
+        "triggered_breakers": ["CONFLICTING_INPUT_SOURCES"],
+    }
+    print(json.dumps(err_out, ensure_ascii=False, indent=2))
+    return 2
+
+
 def cmd_progress_guard(args: argparse.Namespace) -> int:
-    if args.demo_theater or args.demo_healthy or args.demo_parked:
+    demo_flags = [
+        name
+        for name, enabled in (
+            ("--demo-theater", bool(args.demo_theater)),
+            ("--demo-healthy", bool(args.demo_healthy)),
+            ("--demo-parked", bool(args.demo_parked)),
+        )
+        if enabled
+    ]
+    has_input_file = bool(str(args.input_file or "").strip())
+    is_audit_git = args.action == "audit-git"
+    has_git_flags = bool(
+        str(args.repo_root or "").strip()
+        or str(args.main_ref or "").strip()
+        or bool(args.allow_dirty_worktree)
+    )
+
+    if len(demo_flags) > 1:
+        return _reject_progress_guard_conflict(f"Multiple demo flags cannot be combined: {demo_flags}")
+    if demo_flags and (has_input_file or is_audit_git or has_git_flags):
+        return _reject_progress_guard_conflict(
+            "Demo flags are mutually exclusive with --input-file, --action audit-git, and git repository flags"
+        )
+    if is_audit_git and has_input_file:
+        return _reject_progress_guard_conflict("--action audit-git cannot be combined with --input-file")
+    if (not is_audit_git) and has_git_flags:
+        return _reject_progress_guard_conflict(
+            "--repo-root, --main-ref, and --allow-dirty-worktree are only valid with --action audit-git"
+        )
+
+    if demo_flags:
         if args.demo_theater:
             payload = build_demo_theater_incident_payload()
         elif args.demo_parked:
@@ -589,19 +637,21 @@ def cmd_progress_guard(args: argparse.Namespace) -> int:
             payload = build_demo_healthy_payload()
         out = evaluate_progress_ledger(
             payload,
+            action=args.action,
             max_ceremony_ratio=args.max_ceremony_ratio,
             max_ceremony_streak=args.max_ceremony_streak,
+            ceremony_window_rounds=args.ceremony_window_rounds,
+            max_window_ceremony_ratio=args.max_window_ceremony_ratio,
             max_same_input_rounds=args.max_same_input_rounds,
+            max_global_non_delta_streak=args.max_global_non_delta_streak,
             min_real_delta_compute_sec=args.min_real_delta_compute_sec,
             max_unmerged_commits=args.max_unmerged_commits,
             max_hours_without_main_merge=args.max_hours_without_main_merge,
         )
         print(json.dumps(out, ensure_ascii=False, indent=2))
-        if args.action == "admit-next-round":
-            return 0 if out.get("admit_next_round") is True else 2
         return 0 if out.get("ok") is True else 2
 
-    if args.action == "audit-git":
+    if is_audit_git:
         target = Path(args.repo_root).expanduser().resolve() if args.repo_root else Path.cwd().resolve()
         out = audit_git_repository_progress(
             target,
@@ -611,6 +661,7 @@ def cmd_progress_guard(args: argparse.Namespace) -> int:
             max_hours_without_main_merge=args.max_hours_without_main_merge,
             max_git_ceremony_file_ratio=args.max_git_ceremony_file_ratio,
             min_commits_for_git_ratio=args.min_commits_for_git_ratio,
+            allow_dirty_worktree=bool(args.allow_dirty_worktree),
         )
         print(json.dumps(out, ensure_ascii=False, indent=2))
         return 0 if out.get("ok") is True else 2
@@ -621,16 +672,18 @@ def cmd_progress_guard(args: argparse.Namespace) -> int:
         return 2
     out = evaluate_progress_ledger(
         obj,
+        action=args.action,
         max_ceremony_ratio=args.max_ceremony_ratio,
         max_ceremony_streak=args.max_ceremony_streak,
+        ceremony_window_rounds=args.ceremony_window_rounds,
+        max_window_ceremony_ratio=args.max_window_ceremony_ratio,
         max_same_input_rounds=args.max_same_input_rounds,
+        max_global_non_delta_streak=args.max_global_non_delta_streak,
         min_real_delta_compute_sec=args.min_real_delta_compute_sec,
         max_unmerged_commits=args.max_unmerged_commits,
         max_hours_without_main_merge=args.max_hours_without_main_merge,
     )
     print(json.dumps(out, ensure_ascii=False, indent=2))
-    if args.action == "admit-next-round":
-        return 0 if out.get("admit_next_round") is True else 2
     return 0 if out.get("ok") is True else 2
 
 
@@ -753,15 +806,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_pg.add_argument("--repo-root", default="")
     p_pg.add_argument("--main-ref", default="")
     p_pg.add_argument("--commit-window", type=int, default=30)
+    p_pg.add_argument("--allow-dirty-worktree", action="store_true", help="Allow uncommitted working-tree files during --action audit-git")
     p_pg.add_argument("--max-ceremony-ratio", type=float, default=DEFAULT_MAX_CEREMONY_RATIO)
     p_pg.add_argument("--max-ceremony-streak", type=int, default=DEFAULT_MAX_CEREMONY_STREAK)
+    p_pg.add_argument("--ceremony-window-rounds", type=int, default=DEFAULT_CEREMONY_WINDOW_ROUNDS)
+    p_pg.add_argument("--max-window-ceremony-ratio", type=float, default=DEFAULT_MAX_WINDOW_CEREMONY_RATIO)
     p_pg.add_argument("--max-same-input-rounds", type=int, default=DEFAULT_MAX_SAME_INPUT_ROUNDS)
+    p_pg.add_argument("--max-global-non-delta-streak", type=int, default=DEFAULT_MAX_GLOBAL_NON_DELTA_STREAK)
     p_pg.add_argument("--min-real-delta-compute-sec", type=float, default=DEFAULT_MIN_REAL_DELTA_COMPUTE_SEC)
     p_pg.add_argument("--max-unmerged-commits", type=int, default=DEFAULT_MAX_UNMERGED_COMMITS)
     p_pg.add_argument("--max-hours-without-main-merge", type=float, default=DEFAULT_MAX_HOURS_WITHOUT_MAIN_MERGE)
     p_pg.add_argument("--max-git-ceremony-file-ratio", type=float, default=DEFAULT_MAX_GIT_CEREMONY_FILE_RATIO)
     p_pg.add_argument("--min-commits-for-git-ratio", type=int, default=DEFAULT_MIN_COMMITS_FOR_GIT_RATIO)
-    p_pg.add_argument("--demo-theater", action="store_true", help="Replay 726:1 Audit Theater production incident (trips at Round 3, exit 2)")
+    p_pg.add_argument("--demo-theater", action="store_true", help="Replay 726:1 Audit Theater batch (trips at Round 3, exit 2)")
     p_pg.add_argument("--demo-healthy", action="store_true", help="Replay healthy iterative training + mainline merge trace (exit 0)")
     p_pg.add_argument("--demo-parked", action="store_true", help="Replay compliant zero-token PARKED_EXTERNAL_BLOCKER honest sleep")
     p_pg.set_defaults(func=cmd_progress_guard)

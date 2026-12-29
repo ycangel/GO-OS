@@ -9,7 +9,9 @@
       "compute_sec": 1420.0,
       "external_input_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
       "has_real_delta": true,
+      "eval_metric_delta": 0.042,
       "merged_to_main": true,
+      "merge_commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "output_artifact_sha256": "2222222222222222222222222222222222222222222222222222222222222222"
     },
     {
@@ -18,6 +20,7 @@
       "compute_sec": 1850.0,
       "external_input_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
       "has_real_delta": true,
+      "eval_metric_delta": 0.019,
       "merged_to_main": false,
       "output_artifact_sha256": "4444444444444444444444444444444444444444444444444444444444444444"
     }

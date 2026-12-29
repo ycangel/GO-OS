@@ -96,11 +96,18 @@ jobs:
           test $? -eq 0 || exit 1
           PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard attribution-check --action audit --input-file packages/go_os_guard/examples/attribution_simpson_demo.json --fail-on-simpson >/dev/null
           test $? -eq 2 || exit 1
-          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard progress-guard --demo-theater >/dev/null
-          test $? -eq 2 || exit 1
-          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard progress-guard --demo-healthy >/dev/null
-          test $? -eq 0 || exit 1
-          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard progress-guard --demo-parked --action audit >/dev/null
-          test $? -eq 0 || exit 1
-          PYTHONPATH=packages/go_os_guard python3 -B -m go_os_guard progress-guard --demo-parked --action admit-next-round >/dev/null
-          test $? -eq 2 || exit 1
+          PYTHONPATH=packages/go_os_guard python3 -B -c '
+          import json, subprocess, sys
+          def check(cmd, exp_rc, exp_ok, exp_verdict, exp_admit):
+              p = subprocess.run([sys.executable, "-B", "-m", "go_os_guard", *cmd], capture_output=True, text=True)
+              assert p.returncode == exp_rc, (cmd, p.returncode, exp_rc, p.stdout, p.stderr)
+              obj = json.loads(p.stdout)
+              assert obj["ok"] is exp_ok, (cmd, obj)
+              assert obj["verdict"] == exp_verdict, (cmd, obj)
+              assert obj["admit_next_round"] is exp_admit, (cmd, obj)
+          check(["progress-guard", "--demo-theater"], 2, False, "THEATER_BREAKER_TRIPPED", False)
+          check(["progress-guard", "--demo-healthy"], 0, True, "ADVANCE_ADMITTED", True)
+          check(["progress-guard", "--demo-parked", "--action", "audit"], 0, True, "PARKED_HONEST_SLEEP", False)
+          check(["progress-guard", "--demo-parked", "--action", "admit-next-round"], 2, False, "PARKED_ADVANCE_BLOCKED", False)
+          check(["progress-guard", "--demo-parked", "--demo-healthy"], 2, False, "INVALID_INPUT_FAIL_CLOSED", False)
+          ' || exit 1

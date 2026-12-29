@@ -56,17 +56,17 @@
 
 `go-os-guard v0.9.0` 新增纯标准库零依赖模块 [`go_os_guard/progress_guard.py`](../packages/go_os_guard/go_os_guard/progress_guard.py)（CLI：`go-os-guard progress-guard`），在开新轮次前强制核验 **4 条机械不变量**，触发任一条即返回退出码 `2`（`THEATER_BREAKER_TRIPPED`）物理停机：
 
-1. **`CEREMONY_TO_COMPUTE_BREAKER`（仪式/计算比熔断，默认上限 `5.0×`，连续 `3` 轮触发）**：
-   - 逐轮核算 `ceremony_sec / compute_sec`（`compute_sec = 0` 且 `ceremony_sec > 0` 直接视为无穷大超限）。
-   - 用该事故真实脱敏的 `725.9 : 1` 轨迹回放（`go-os-guard progress-guard --demo-theater`），熔断器在 **第 3 轮（`R51`）** 即确定性跳闸停机，直接拦下后续 `126` 轮空转！
-2. **`FROZEN_INPUT_RECYCLE_BREAKER`（冻结输入反复切片熔断，默认同源无增量上限 `3` 轮）**：
-   - 按 `external_input_sha256` 全局累计无真实增量轮次（彻底防住 `A-B-A-B` 两份旧数据交替乒乓绕过）。
-   - **防伪造门槛**：声明 `has_real_delta = true` 必须同时产出从未出现过的新 64 位十六进制 `output_artifact_sha256`（且异于输入摘要），**并且** `compute_sec >= min_real_delta_compute_sec`（默认 `30.0` 秒），直接封死 `3.51` 秒玩具重加权伪装“真进展”的可能。
-3. **`MAINLINE_DRIFT_BREAKER` 与 Git 仓库直扫（`--action audit-git`）**：
-   - 分支未合入提交达 `25` 次或距上次 `main` 合入超 `72` 小时立即跳闸；
-   - `--action audit-git --repo-root <目录>` 完全不信任 Agent 自报账本，直接用只读 Git 历史统计未合入堆积与文书路径占比（`protocol*.md`、`review*.md`、`*.sha256`、`prereg*`、`evidence/`），超限即熔断。
+1. **`CEREMONY_TO_COMPUTE_BREAKER`（仪式/计算比双模熔断：逐轮 `> 5.0×` 连续 `3` 轮，或 `3` 轮滑动窗口累计比 `> 3.0×`）**：
+   - 同时核算逐轮连续超限与 `3` 轮滑动窗口累计 `sum(ceremony_sec) / sum(compute_sec) > 3.0`（防止在两轮 `1,000s / 10s` 高仪式轮次中间夹一轮 `1s / 10s` 轻轮次重置连续计数，累计比 `66.7 : 1` 照样在第 3 轮熔断）。
+   - 回放按实测均值 `725.9 : 1` 构造的 18 轮批次演示（`R49–R66`，`go-os-guard progress-guard --demo-theater`），两项逐轮规则在 **第 3 轮（`R51`）** 首次触发，对应本 18 轮构造批次余下 `15` 轮（随仓 6 轮 JSON 节选样例 [`progress_theater_incident_replay.json`](../packages/go_os_guard/examples/progress_theater_incident_replay.json) 余下 `3` 轮；若对照全量 `129` 轮观测，`R51` 之后为 `78` 轮）。同时由于演示携带了末态主干快照（`241` 次未合入提交、`429.0` 小时），单轮前缀即可触发主干漂移；若要精确定位整套四重门禁从 `R1` 起的历史首触发轮次，则需逐轮主干历史快照。
+2. **`FROZEN_INPUT_RECYCLE_BREAKER`（同源累计 `3` 轮 + 全局连续无增量 `3` 轮双上限）**：
+   - 同时限制单 `external_input_sha256` 累计无增量轮次（`3`）与跨任意输入的全局连续无增量轮次（`3`，在第 3 轮直接拦截 `A-B-A-B` 双旧面板交替乒乓与多输入零增量空转）。
+   - **五重防伪造门槛**：仅当 `has_real_delta = true`、产出全新 64 位十六进制 `output_artifact_sha256`（异于输入且未曾出现）、`compute_sec >= min_real_delta_compute_sec`（默认 `30.0` 秒）**且** `eval_metric_delta` 为非零有限数值时，才计入已核验计算增量（`verified_delta_rounds`）。自报 `merged_to_main = true` 必须附带唯一不重复的 40 位十六进制 `merge_commit_sha`，单独计入 `verified_merge_rounds`，**绝不授予计算增量或清零冻结输入计数**。
+3. **`MAINLINE_DRIFT_BREAKER` 与 Git 仓库直扫（`--action audit-git`，默认 `12` 次提交 / `48.0` 小时）**：
+   - 未合入分支提交达 `12` 次或分支未合入积压时长超 `48.0` 小时即跳闸；
+   - `--action audit-git --repo-root <目录>` 按 `main..HEAD` 最早未合入提交计算真实分支积压时长（主干单独合入无关提交不会消除旧分支超时告警），默认拦截脏工作树未提交改动（除非显式声明 `--allow-dirty-worktree`），并审计仪式文件触达占比（`protocol*.md`、`review*.md`、`*.sha256`、`prereg*`、`evidence/`）。
 4. **把「零 Token 诚实休眠」立为一等合法状态（`PARKED_EXTERNAL_BLOCKER`）**：
-   - 彻底废除“防空档硬凑题”条款。当实车、仿真或外部审批受阻时，**唯一合法状态**是登记真实阻塞单 `blocker_ticket_ref` 并置 `zero_token_sleep = true`（`--action audit` 返回退出码 `0` 认证合规休眠；`--action admit-next-round` 返回退出码 `2` 严禁偷开新轮次；且禁止用事后挂起洗白前期已发生的空转记录）。
+   - 彻底废除“防空档硬凑题”条款。当实车、仿真或外部审批受阻时，**唯一合法状态**是完整登记 `blocker_ticket_ref`、`blocker_reason`、`unblock_condition` 并置 `zero_token_sleep = true`（`--action audit` 返回退出码 `0`、`verdict = PARKED_HONEST_SLEEP`；`--action admit-next-round` 返回退出码 `2`、`ok = false`、`verdict = PARKED_ADVANCE_BLOCKED` 严禁偷开新轮次）。CLI 演示参数与真实输入源严格互斥，且禁止用事后挂起洗白前期已发生的空转记录。
 
 ### 5 秒本地复现
 
@@ -92,4 +92,4 @@ PYTHONPATH=packages/go_os_guard python3 -m go_os_guard progress-guard --action a
 在该研究线强制冻结旧面板微切片、废除防空档凑题条款、将探索实验切回 Tier 1 轻自检并锁定真实交付指标 **4 小时内**：
 - 持续 `18` 天的 `main` 零合入被打破，收口 PR 经双审干净合入主干（`30/30` 单测全绿）；
 - 合成微循环彻底停止；
-- 团队直接在专用加速卡上跑通了 `10,800` 步从头多步推演模型训练与 `305` 项真实开源视觉场景闭环回放。
+- 团队在专用加速卡上完成了 `10,800` 步从头多步推演模型训练，并完成 `305` 项开源视觉资产完整性核验与闭环评测底座部署联调（正式全量闭环场景计分排队待跑）。
