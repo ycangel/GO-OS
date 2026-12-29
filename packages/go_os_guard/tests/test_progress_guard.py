@@ -249,6 +249,96 @@ class TestProgressGuard(unittest.TestCase):
             )
             self.assertEqual(cli_main(["progress-guard", "--demo-healthy", "--demo-healthy"]), 2)
             self.assertEqual(cli_main(["progress-guard", "--action", "audit-git", "--repo-root", ""]), 2)
+            self.assertEqual(
+                cli_main(
+                    [
+                        "progress-guard",
+                        "--action",
+                        "audit-git",
+                        "--allow-dirty-worktree",
+                        "--allow-dirty-worktree",
+                    ]
+                ),
+                2,
+            )
+
+    def test_rejects_leading_or_trailing_whitespace_paths_without_silent_retargeting(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="go_os_pg_ws_") as td:
+            tdp = Path(td)
+            normal_fp = tdp / "entry.json"
+            spaced_str = str(normal_fp) + " "
+            parked_obj = build_demo_parked_payload()
+            healthy_obj = build_demo_healthy_payload()
+
+            # 1. Only trimmed path exists (`entry.json`), caller passes `entry.json ` -> rejected!
+            normal_fp.write_text(json.dumps(healthy_obj), encoding="utf-8")
+            self.assertEqual(
+                cli_main(["progress-guard", "--action", "admit-next-round", "--input-file", spaced_str]),
+                2,
+            )
+            self.assertEqual(
+                cli_main(["progress-guard", "--action", "admit-next-round", "--input-file", str(normal_fp)]),
+                0,
+            )
+
+            # 2. Both `entry.json` and `entry.json ` exist with swapped contents (POSIX)
+            if os.name != "nt":
+                spaced_fp = Path(spaced_str)
+                spaced_fp.write_text(json.dumps(parked_obj), encoding="utf-8")
+                self.assertTrue(normal_fp.is_file() and spaced_fp.is_file())
+                self.assertNotEqual(normal_fp.read_text(encoding="utf-8"), spaced_fp.read_text(encoding="utf-8"))
+                self.assertEqual(
+                    cli_main(["progress-guard", "--action", "admit-next-round", "--input-file", spaced_str]),
+                    2,
+                )
+                # Swap contents: normal=parked (exit 2), spaced=healthy (still rejected exit 2 due to trailing space)
+                normal_fp.write_text(json.dumps(parked_obj), encoding="utf-8")
+                spaced_fp.write_text(json.dumps(healthy_obj), encoding="utf-8")
+                self.assertEqual(
+                    cli_main(["progress-guard", "--action", "admit-next-round", "--input-file", str(normal_fp)]),
+                    2,
+                )
+                self.assertEqual(
+                    cli_main(["progress-guard", "--action", "admit-next-round", "--input-file", spaced_str]),
+                    2,
+                )
+
+                # 3. Clean vs dirty sibling repos `repo` and `repo ` (forward & swapped)
+                repo_clean = tdp / "repo"
+                repo_spaced = Path(str(repo_clean) + " ")
+                for rp in (repo_clean, repo_spaced):
+                    rp.mkdir()
+                    _git(rp, ["init", "-b", "main"])
+                    _git(rp, ["config", "user.name", "Bot"])
+                    _git(rp, ["config", "user.email", "bot@example.com"])
+                    (rp / "base.py").write_text("x = 1\n", encoding="utf-8")
+                    _git(rp, ["add", "."])
+                    _git(rp, ["commit", "-m", "init"])
+
+                (repo_spaced / "untracked.txt").write_text("dirty\n", encoding="utf-8")
+                self.assertEqual(
+                    cli_main(["progress-guard", "--action", "audit-git", "--repo-root", str(repo_clean)]),
+                    0,
+                )
+                self.assertEqual(
+                    cli_main(["progress-guard", "--action", "audit-git", "--repo-root", str(repo_spaced)]),
+                    2,
+                )
+                self.assertEqual(
+                    audit_git_repository_progress(str(repo_spaced))["error"],
+                    "AMBIGUOUS_WHITESPACE_PATH",
+                )
+                # Swap dirty state: `repo` is dirty (exit 2), `repo ` is clean (still rejected exit 2)
+                (repo_spaced / "untracked.txt").unlink()
+                (repo_clean / "untracked.txt").write_text("dirty\n", encoding="utf-8")
+                self.assertEqual(
+                    cli_main(["progress-guard", "--action", "audit-git", "--repo-root", str(repo_clean)]),
+                    2,
+                )
+                self.assertEqual(
+                    cli_main(["progress-guard", "--action", "audit-git", "--repo-root", str(repo_spaced)]),
+                    2,
+                )
 
     def test_parked_external_blocker_honest_sleep_semantics_and_required_fields(self) -> None:
         res_audit = evaluate_progress_ledger(build_demo_parked_payload(), action="audit")

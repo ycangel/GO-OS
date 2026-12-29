@@ -583,6 +583,24 @@ def cmd_harness_demo(args: argparse.Namespace) -> int:
     return 0 if ok else 2
 
 
+def _read_json_file_exact(exact_path: str, flag_name: str) -> tuple[Any, dict[str, Any] | None]:
+    if not isinstance(exact_path, str) or not exact_path.strip():
+        return None, {"ok": False, "error": f"MISSING_REQUIRED_FLAG:{flag_name}"}
+    if exact_path != exact_path.strip():
+        return None, {
+            "ok": False,
+            "error": "AMBIGUOUS_WHITESPACE_PATH",
+            "detail": f"{flag_name} contains leading or trailing whitespace; silent trimming is forbidden",
+        }
+    fp = Path(exact_path).expanduser()
+    if not fp.is_file():
+        return None, {"ok": False, "error": f"FILE_NOT_FOUND:{flag_name}", "path": str(fp)}
+    try:
+        return json.loads(fp.read_text(encoding="utf-8")), None
+    except Exception as exc:
+        return None, {"ok": False, "error": f"INVALID_JSON:{flag_name}", "detail": str(exc)}
+
+
 def _reject_progress_guard_cli(error_code: str, detail: str) -> int:
     err_out = {
         "schema_version": PROGRESS_GUARD_SCHEMA_VERSION,
@@ -620,7 +638,12 @@ def cmd_progress_guard(args: argparse.Namespace) -> int:
                 "EMPTY_INPUT_FILE_PATH",
                 "--input-file path must not be empty or whitespace",
             )
-        eff_input_file = raw_inputs[0].strip()
+        if raw_inputs[0] != raw_inputs[0].strip():
+            return _reject_progress_guard_cli(
+                "AMBIGUOUS_WHITESPACE_PATH",
+                "--input-file path contains leading or trailing whitespace; silent trimming is forbidden",
+            )
+        eff_input_file = raw_inputs[0]
 
     raw_repo_roots = list(args.repo_root or [])
     if len(raw_repo_roots) > 1:
@@ -629,7 +652,12 @@ def cmd_progress_guard(args: argparse.Namespace) -> int:
     if len(raw_repo_roots) == 1:
         if not isinstance(raw_repo_roots[0], str) or not raw_repo_roots[0].strip():
             return _reject_progress_guard_cli("EMPTY_GIT_FLAG_VALUE", "--repo-root must not be empty or whitespace")
-        eff_repo_root = raw_repo_roots[0].strip()
+        if raw_repo_roots[0] != raw_repo_roots[0].strip():
+            return _reject_progress_guard_cli(
+                "AMBIGUOUS_WHITESPACE_PATH",
+                "--repo-root contains leading or trailing whitespace; silent trimming is forbidden",
+            )
+        eff_repo_root = raw_repo_roots[0]
 
     raw_main_refs = list(args.main_ref or [])
     if len(raw_main_refs) > 1:
@@ -638,7 +666,16 @@ def cmd_progress_guard(args: argparse.Namespace) -> int:
     if len(raw_main_refs) == 1:
         if not isinstance(raw_main_refs[0], str) or not raw_main_refs[0].strip():
             return _reject_progress_guard_cli("EMPTY_GIT_FLAG_VALUE", "--main-ref must not be empty or whitespace")
-        eff_main_ref = raw_main_refs[0].strip()
+        if raw_main_refs[0] != raw_main_refs[0].strip():
+            return _reject_progress_guard_cli(
+                "AMBIGUOUS_WHITESPACE_REF",
+                "--main-ref contains leading or trailing whitespace; silent trimming is forbidden",
+            )
+        eff_main_ref = raw_main_refs[0]
+
+    dirty_flag_count = int(args.allow_dirty_worktree or 0)
+    if dirty_flag_count > 1:
+        return _reject_progress_guard_cli("DUPLICATE_GIT_FLAG", "--allow-dirty-worktree may only be specified once")
 
     demo_counts = (
         ("--demo-theater", int(args.demo_theater or 0)),
@@ -714,7 +751,7 @@ def cmd_progress_guard(args: argparse.Namespace) -> int:
             "MISSING_REQUIRED_FLAG:--input-file",
             "Specify --input-file <ledger.json>, --action audit-git, or a single --demo-* flag",
         )
-    obj, err = _read_json_file(eff_input_file, "--input-file")
+    obj, err = _read_json_file_exact(eff_input_file, "--input-file")
     if err:
         return _reject_progress_guard_cli(
             str(err.get("error", "INVALID_INPUT_FILE")),

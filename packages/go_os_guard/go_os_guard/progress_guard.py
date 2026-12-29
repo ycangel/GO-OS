@@ -583,7 +583,19 @@ def audit_git_repository_progress(
     if err or now_checked is None:
         return _fail(err or "INVALID_CLOCK", "now_epoch must be a positive finite timestamp")
 
-    target = Path(repo_root).expanduser().resolve()
+    if not isinstance(repo_root, (str, Path)):
+        return _fail("INVALID_REPO_ROOT", "repo_root must be a string or Path")
+    raw_repo_str = str(repo_root)
+    if not raw_repo_str.strip():
+        return _fail("EMPTY_GIT_FLAG_VALUE", "repo_root must not be empty or whitespace")
+    if raw_repo_str != raw_repo_str.strip():
+        return _fail("AMBIGUOUS_WHITESPACE_PATH", "repo_root contains leading or trailing whitespace; silent trimming is forbidden")
+    if not isinstance(main_ref, str):
+        return _fail("INVALID_MAIN_REF", "main_ref must be a string")
+    if main_ref and main_ref != main_ref.strip():
+        return _fail("AMBIGUOUS_WHITESPACE_REF", "main_ref contains leading or trailing whitespace; silent trimming is forbidden")
+
+    target = Path(raw_repo_str).expanduser().resolve()
     if not target.is_dir():
         return _fail("REPO_NOT_FOUND", f"Directory does not exist: {target}")
 
@@ -592,7 +604,7 @@ def audit_git_repository_progress(
         return _fail("NOT_A_GIT_REPOSITORY", git_err.strip() or "git rev-parse failed")
 
     resolved_main = ""
-    candidates = [main_ref.strip()] if main_ref.strip() else ["origin/main", "main", "origin/master", "master"]
+    candidates = [main_ref] if main_ref else ["origin/main", "main", "origin/master", "master"]
     for cand in candidates:
         c_rc, _, _ = _run_git(target, ["rev-parse", "--verify", cand])
         if c_rc == 0:
