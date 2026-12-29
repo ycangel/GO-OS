@@ -583,61 +583,104 @@ def cmd_harness_demo(args: argparse.Namespace) -> int:
     return 0 if ok else 2
 
 
-def _reject_progress_guard_conflict(detail: str) -> int:
+def _reject_progress_guard_cli(error_code: str, detail: str) -> int:
     err_out = {
         "schema_version": PROGRESS_GUARD_SCHEMA_VERSION,
         "ok": False,
         "verdict": "INVALID_INPUT_FAIL_CLOSED",
         "admit_next_round": False,
-        "error": "CONFLICTING_INPUT_SOURCES",
+        "error": error_code,
         "detail": detail,
-        "triggered_breakers": ["CONFLICTING_INPUT_SOURCES"],
+        "triggered_breakers": [error_code],
     }
     print(json.dumps(err_out, ensure_ascii=False, indent=2))
     return 2
 
 
 def cmd_progress_guard(args: argparse.Namespace) -> int:
-    demo_flags = [
-        name
-        for name, enabled in (
-            ("--demo-theater", bool(args.demo_theater)),
-            ("--demo-healthy", bool(args.demo_healthy)),
-            ("--demo-parked", bool(args.demo_parked)),
+    raw_actions = list(args.action or [])
+    if len(raw_actions) > 1:
+        return _reject_progress_guard_cli(
+            "CONFLICTING_ACTION_FLAGS",
+            f"--action may only be specified once (got {raw_actions})",
         )
-        if enabled
-    ]
-    has_input_file = bool(str(args.input_file or "").strip())
-    is_audit_git = args.action == "audit-git"
-    has_git_flags = bool(
-        str(args.repo_root or "").strip()
-        or str(args.main_ref or "").strip()
-        or bool(args.allow_dirty_worktree)
-    )
+    eff_action = raw_actions[0] if len(raw_actions) == 1 else "audit"
 
-    if len(demo_flags) > 1:
-        return _reject_progress_guard_conflict(f"Multiple demo flags cannot be combined: {demo_flags}")
-    if demo_flags and (has_input_file or is_audit_git or has_git_flags):
-        return _reject_progress_guard_conflict(
-            "Demo flags are mutually exclusive with --input-file, --action audit-git, and git repository flags"
+    raw_inputs = list(args.input_file or [])
+    if len(raw_inputs) > 1:
+        return _reject_progress_guard_cli(
+            "DUPLICATE_INPUT_FILE_FLAG",
+            "--input-file may only be specified once",
         )
-    if is_audit_git and has_input_file:
-        return _reject_progress_guard_conflict("--action audit-git cannot be combined with --input-file")
+    has_input_file_flag = len(raw_inputs) == 1
+    eff_input_file = ""
+    if has_input_file_flag:
+        if not isinstance(raw_inputs[0], str) or not raw_inputs[0].strip():
+            return _reject_progress_guard_cli(
+                "EMPTY_INPUT_FILE_PATH",
+                "--input-file path must not be empty or whitespace",
+            )
+        eff_input_file = raw_inputs[0].strip()
+
+    raw_repo_roots = list(args.repo_root or [])
+    if len(raw_repo_roots) > 1:
+        return _reject_progress_guard_cli("DUPLICATE_GIT_FLAG", "--repo-root may only be specified once")
+    eff_repo_root = ""
+    if len(raw_repo_roots) == 1:
+        if not isinstance(raw_repo_roots[0], str) or not raw_repo_roots[0].strip():
+            return _reject_progress_guard_cli("EMPTY_GIT_FLAG_VALUE", "--repo-root must not be empty or whitespace")
+        eff_repo_root = raw_repo_roots[0].strip()
+
+    raw_main_refs = list(args.main_ref or [])
+    if len(raw_main_refs) > 1:
+        return _reject_progress_guard_cli("DUPLICATE_GIT_FLAG", "--main-ref may only be specified once")
+    eff_main_ref = ""
+    if len(raw_main_refs) == 1:
+        if not isinstance(raw_main_refs[0], str) or not raw_main_refs[0].strip():
+            return _reject_progress_guard_cli("EMPTY_GIT_FLAG_VALUE", "--main-ref must not be empty or whitespace")
+        eff_main_ref = raw_main_refs[0].strip()
+
+    demo_counts = (
+        ("--demo-theater", int(args.demo_theater or 0)),
+        ("--demo-healthy", int(args.demo_healthy or 0)),
+        ("--demo-parked", int(args.demo_parked or 0)),
+    )
+    total_demo_invocations = sum(c for _, c in demo_counts)
+    demo_flags = [name for name, c in demo_counts if c > 0]
+    is_audit_git = eff_action == "audit-git"
+    has_git_flags = bool(raw_repo_roots or raw_main_refs or int(args.allow_dirty_worktree or 0) > 0)
+
+    if total_demo_invocations > 1:
+        return _reject_progress_guard_cli(
+            "CONFLICTING_INPUT_SOURCES",
+            f"Demo flags cannot be repeated or combined: {demo_flags}",
+        )
+    if demo_flags and (has_input_file_flag or is_audit_git or has_git_flags):
+        return _reject_progress_guard_cli(
+            "CONFLICTING_INPUT_SOURCES",
+            "Demo flags are mutually exclusive with --input-file, --action audit-git, and git repository flags",
+        )
+    if is_audit_git and has_input_file_flag:
+        return _reject_progress_guard_cli(
+            "CONFLICTING_INPUT_SOURCES",
+            "--action audit-git cannot be combined with --input-file",
+        )
     if (not is_audit_git) and has_git_flags:
-        return _reject_progress_guard_conflict(
-            "--repo-root, --main-ref, and --allow-dirty-worktree are only valid with --action audit-git"
+        return _reject_progress_guard_cli(
+            "CONFLICTING_INPUT_SOURCES",
+            "--repo-root, --main-ref, and --allow-dirty-worktree are only valid with --action audit-git",
         )
 
     if demo_flags:
-        if args.demo_theater:
+        if int(args.demo_theater or 0) > 0:
             payload = build_demo_theater_incident_payload()
-        elif args.demo_parked:
+        elif int(args.demo_parked or 0) > 0:
             payload = build_demo_parked_payload()
         else:
             payload = build_demo_healthy_payload()
         out = evaluate_progress_ledger(
             payload,
-            action=args.action,
+            action=eff_action,
             max_ceremony_ratio=args.max_ceremony_ratio,
             max_ceremony_streak=args.max_ceremony_streak,
             ceremony_window_rounds=args.ceremony_window_rounds,
@@ -652,27 +695,34 @@ def cmd_progress_guard(args: argparse.Namespace) -> int:
         return 0 if out.get("ok") is True else 2
 
     if is_audit_git:
-        target = Path(args.repo_root).expanduser().resolve() if args.repo_root else Path.cwd().resolve()
+        target = Path(eff_repo_root).expanduser().resolve() if eff_repo_root else Path.cwd().resolve()
         out = audit_git_repository_progress(
             target,
-            main_ref=args.main_ref,
+            main_ref=eff_main_ref,
             commit_window=args.commit_window,
             max_unmerged_commits=args.max_unmerged_commits,
             max_hours_without_main_merge=args.max_hours_without_main_merge,
             max_git_ceremony_file_ratio=args.max_git_ceremony_file_ratio,
             min_commits_for_git_ratio=args.min_commits_for_git_ratio,
-            allow_dirty_worktree=bool(args.allow_dirty_worktree),
+            allow_dirty_worktree=int(args.allow_dirty_worktree or 0) > 0,
         )
         print(json.dumps(out, ensure_ascii=False, indent=2))
         return 0 if out.get("ok") is True else 2
 
-    obj, err = _read_json_file(args.input_file, "--input-file")
+    if not has_input_file_flag:
+        return _reject_progress_guard_cli(
+            "MISSING_REQUIRED_FLAG:--input-file",
+            "Specify --input-file <ledger.json>, --action audit-git, or a single --demo-* flag",
+        )
+    obj, err = _read_json_file(eff_input_file, "--input-file")
     if err:
-        print(json.dumps(err, ensure_ascii=False, indent=2))
-        return 2
+        return _reject_progress_guard_cli(
+            str(err.get("error", "INVALID_INPUT_FILE")),
+            str(err.get("detail") or err.get("path") or "--input-file could not be loaded"),
+        )
     out = evaluate_progress_ledger(
         obj,
-        action=args.action,
+        action=eff_action,
         max_ceremony_ratio=args.max_ceremony_ratio,
         max_ceremony_streak=args.max_ceremony_streak,
         ceremony_window_rounds=args.ceremony_window_rounds,
@@ -801,12 +851,12 @@ def build_parser() -> argparse.ArgumentParser:
         "progress-guard",
         help="Deterministic Anti-Theater & Real-Progress Circuit Breaker (audit / admit-next-round / audit-git / --demo-theater)",
     )
-    p_pg.add_argument("--action", choices=("audit", "admit-next-round", "audit-git"), default="audit")
-    p_pg.add_argument("--input-file", default="")
-    p_pg.add_argument("--repo-root", default="")
-    p_pg.add_argument("--main-ref", default="")
+    p_pg.add_argument("--action", action="append", choices=("audit", "admit-next-round", "audit-git"), default=None)
+    p_pg.add_argument("--input-file", action="append", default=None)
+    p_pg.add_argument("--repo-root", action="append", default=None)
+    p_pg.add_argument("--main-ref", action="append", default=None)
     p_pg.add_argument("--commit-window", type=int, default=30)
-    p_pg.add_argument("--allow-dirty-worktree", action="store_true", help="Allow uncommitted working-tree files during --action audit-git")
+    p_pg.add_argument("--allow-dirty-worktree", action="count", default=0, help="Allow uncommitted working-tree files during --action audit-git")
     p_pg.add_argument("--max-ceremony-ratio", type=float, default=DEFAULT_MAX_CEREMONY_RATIO)
     p_pg.add_argument("--max-ceremony-streak", type=int, default=DEFAULT_MAX_CEREMONY_STREAK)
     p_pg.add_argument("--ceremony-window-rounds", type=int, default=DEFAULT_CEREMONY_WINDOW_ROUNDS)
@@ -818,9 +868,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_pg.add_argument("--max-hours-without-main-merge", type=float, default=DEFAULT_MAX_HOURS_WITHOUT_MAIN_MERGE)
     p_pg.add_argument("--max-git-ceremony-file-ratio", type=float, default=DEFAULT_MAX_GIT_CEREMONY_FILE_RATIO)
     p_pg.add_argument("--min-commits-for-git-ratio", type=int, default=DEFAULT_MIN_COMMITS_FOR_GIT_RATIO)
-    p_pg.add_argument("--demo-theater", action="store_true", help="Replay 726:1 Audit Theater batch (trips at Round 3, exit 2)")
-    p_pg.add_argument("--demo-healthy", action="store_true", help="Replay healthy iterative training + mainline merge trace (exit 0)")
-    p_pg.add_argument("--demo-parked", action="store_true", help="Replay compliant zero-token PARKED_EXTERNAL_BLOCKER honest sleep")
+    p_pg.add_argument("--demo-theater", action="count", default=0, help="Replay 726:1 Audit Theater batch (trips at Round 3, exit 2)")
+    p_pg.add_argument("--demo-healthy", action="count", default=0, help="Replay healthy iterative training + mainline merge trace (exit 0)")
+    p_pg.add_argument("--demo-parked", action="count", default=0, help="Replay compliant zero-token PARKED_EXTERNAL_BLOCKER honest sleep")
     p_pg.set_defaults(func=cmd_progress_guard)
 
     return ap

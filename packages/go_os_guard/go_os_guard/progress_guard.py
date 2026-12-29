@@ -504,6 +504,49 @@ def _run_git(repo_root: Path, args: Sequence[str]) -> tuple[int, str, str]:
     return proc.returncode, proc.stdout, proc.stderr
 
 
+def _run_git_bytes(
+    repo_root: Path,
+    args: Sequence[str],
+    *,
+    stdin_bytes: bytes | None = None,
+) -> tuple[int, bytes, str]:
+    try:
+        proc = subprocess.run(
+            ["git", "-c", "core.quotePath=false", *args],
+            input=stdin_bytes,
+            cwd=str(repo_root),
+            capture_output=True,
+            timeout=15,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return 1, b"", str(exc)
+    return proc.returncode, proc.stdout, proc.stderr.decode("utf-8", errors="replace")
+
+
+def _parse_porcelain_z_paths(raw_bytes: bytes) -> list[str]:
+    tokens = raw_bytes.split(b"\x00")
+    if tokens and tokens[-1] == b"":
+        tokens.pop()
+    paths: list[str] = []
+    idx = 0
+    while idx < len(tokens):
+        entry = tokens[idx]
+        idx += 1
+        if len(entry) < 4:
+            continue
+        xy = entry[:2]
+        path_bytes = entry[3:]
+        if b"R" in xy or b"C" in xy:
+            # In porcelain v1 -z, rename/copy emits `XY dest\0orig\0`; skip orig token.
+            if idx < len(tokens):
+                idx += 1
+        rel = path_bytes.decode("utf-8", errors="surrogateescape")
+        if rel:
+            paths.append(rel)
+    return paths
+
+
 def audit_git_repository_progress(
     repo_root: Path,
     *,
@@ -516,7 +559,7 @@ def audit_git_repository_progress(
     allow_dirty_worktree: bool = False,
     now_epoch: float | None = None,
 ) -> dict[str, Any]:
-    """Audit a live Git checkout directly (branch backlog age + dirty-tree detection)."""
+    """Audit a live Git checkout directly (NUL-safe raw paths, min timestamp backlog age, dirty-tree check)."""
     cw, err = _check_positive_int(commit_window, "commit_window")
     if err or cw is None:
         return _fail(err or "INVALID_THRESHOLD", "commit_window must be >= 1")
@@ -575,64 +618,67 @@ def audit_git_repository_progress(
         return _fail("GIT_MAIN_TIMESTAMP_PARSE_ERROR", out_ts.strip())
     hours_since_main_tip = max(0.0, (now_checked - main_epoch) / 3600.0)
 
-    # Measure actual unmerged branch backlog age from the oldest commit in main..HEAD
-    # so an unrelated commit on main never clears a stale unmerged feature branch.
+    # Measure actual unmerged branch backlog age from the minimum timestamp across ALL
+    # commits in main..HEAD (immune to both unrelated commits on main and non-monotonic commit dates).
     oldest_unmerged_age_hours = 0.0
     if unmerged > 0:
         rc_old, out_old, err_old = _run_git(
             target,
-            ["log", "--reverse", "--format=%ct", f"{resolved_main}..HEAD"],
+            ["log", "--format=%ct", f"{resolved_main}..HEAD"],
         )
         if rc_old != 0:
             return _fail("GIT_BRANCH_BACKLOG_TIMESTAMP_FAILED", err_old.strip())
-        first_line = next((ln.strip() for ln in out_old.splitlines() if ln.strip()), "")
+        epoch_lines = [ln.strip() for ln in out_old.splitlines() if ln.strip()]
+        if not epoch_lines:
+            return _fail("GIT_BRANCH_BACKLOG_PARSE_ERROR", "No timestamps returned for non-empty main..HEAD")
         try:
-            oldest_epoch = float(int(first_line))
+            epochs = [float(int(ln)) for ln in epoch_lines]
         except ValueError:
-            return _fail("GIT_BRANCH_BACKLOG_PARSE_ERROR", first_line)
+            return _fail("GIT_BRANCH_BACKLOG_PARSE_ERROR", out_old.strip())
+        oldest_epoch = min(epochs)
         oldest_unmerged_age_hours = max(0.0, (now_checked - oldest_epoch) / 3600.0)
 
-    rc_st, out_st, err_st = _run_git(target, ["status", "--porcelain", "--untracked-files=all"])
+    rc_st, out_st_bytes, err_st = _run_git_bytes(
+        target,
+        ["status", "--porcelain=v1", "-z", "--untracked-files=all"],
+    )
     if rc_st != 0:
         return _fail("GIT_STATUS_FAILED", err_st.strip())
-    dirty_paths: list[str] = []
+    dirty_paths = _parse_porcelain_z_paths(out_st_bytes)
     dirty_ceremony_files = 0
     dirty_substantive_files = 0
-    for raw_st in out_st.splitlines():
-        if len(raw_st) < 4:
-            continue
-        rel = raw_st[3:].strip()
-        if " -> " in rel:
-            rel = rel.split(" -> ", 1)[1].strip()
-        if not rel:
-            continue
-        dirty_paths.append(rel)
+    for rel in dirty_paths:
         if _is_ceremony_path(rel):
             dirty_ceremony_files += 1
         else:
             dirty_substantive_files += 1
 
-    rc_log, out_log, err_log = _run_git(
-        target,
-        ["log", "-n", str(cw), "--name-only", "--pretty=format:__COMMIT__"],
-    )
-    if rc_log != 0:
-        return _fail("GIT_LOG_FAILED", err_log.strip())
+    # Separate commit boundary discovery (`rev-list`) from NUL-delimited raw path extraction
+    # (`diff-tree -z`) so `core.quotePath` / UTF-8 filenames / special file names never distort counts.
+    rc_revs, out_revs, err_revs = _run_git(target, ["rev-list", "-n", str(cw), "HEAD"])
+    if rc_revs != 0:
+        return _fail("GIT_LOG_FAILED", err_revs.strip())
+    commit_shas = [ln.strip() for ln in out_revs.splitlines() if ln.strip()]
+    commit_seen = len(commit_shas)
 
-    commit_seen = 0
     ceremony_touches = 0
     substantive_touches = 0
-    for raw_line in out_log.splitlines():
-        line = raw_line.strip()
-        if not line:
-            continue
-        if line == "__COMMIT__":
-            commit_seen += 1
-            continue
-        if _is_ceremony_path(line):
-            ceremony_touches += 1
-        else:
-            substantive_touches += 1
+    if commit_shas:
+        rc_dt, out_dt_bytes, err_dt = _run_git_bytes(
+            target,
+            ["diff-tree", "--stdin", "--no-commit-id", "--name-only", "-r", "--root", "-z"],
+            stdin_bytes=("\n".join(commit_shas) + "\n").encode("utf-8"),
+        )
+        if rc_dt != 0:
+            return _fail("GIT_DIFF_TREE_FAILED", err_dt.strip())
+        for raw_path in out_dt_bytes.split(b"\x00"):
+            if not raw_path:
+                continue
+            rel_file = raw_path.decode("utf-8", errors="surrogateescape")
+            if _is_ceremony_path(rel_file):
+                ceremony_touches += 1
+            else:
+                substantive_touches += 1
 
     file_ratio: float | str
     if substantive_touches == 0:

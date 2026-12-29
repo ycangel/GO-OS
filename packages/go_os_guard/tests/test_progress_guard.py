@@ -208,6 +208,48 @@ class TestProgressGuard(unittest.TestCase):
             )
             self.assertEqual(cli_main(["progress-guard", "--action", "audit", "--repo-root", td]), 2)
 
+            # Item A: explicit empty/whitespace paths, duplicate --input-file, and conflicting --action
+            healthy_fp = Path(td) / "healthy.json"
+            healthy_fp.write_text(json.dumps(build_demo_healthy_payload()), encoding="utf-8")
+            self.assertEqual(
+                cli_main(["progress-guard", "--action", "admit-next-round", "--input-file", "", "--demo-healthy"]),
+                2,
+            )
+            self.assertEqual(
+                cli_main(["progress-guard", "--action", "admit-next-round", "--input-file", "   ", "--demo-healthy"]),
+                2,
+            )
+            self.assertEqual(
+                cli_main(
+                    [
+                        "progress-guard",
+                        "--action",
+                        "admit-next-round",
+                        "--input-file",
+                        str(parked_fp),
+                        "--input-file",
+                        str(healthy_fp),
+                    ]
+                ),
+                2,
+            )
+            self.assertEqual(
+                cli_main(
+                    [
+                        "progress-guard",
+                        "--action",
+                        "admit-next-round",
+                        "--input-file",
+                        str(parked_fp),
+                        "--action",
+                        "audit",
+                    ]
+                ),
+                2,
+            )
+            self.assertEqual(cli_main(["progress-guard", "--demo-healthy", "--demo-healthy"]), 2)
+            self.assertEqual(cli_main(["progress-guard", "--action", "audit-git", "--repo-root", ""]), 2)
+
     def test_parked_external_blocker_honest_sleep_semantics_and_required_fields(self) -> None:
         res_audit = evaluate_progress_ledger(build_demo_parked_payload(), action="audit")
         self.assertTrue(res_audit["ok"])
@@ -251,12 +293,12 @@ class TestProgressGuard(unittest.TestCase):
         self.assertEqual(res["verdict"], "THEATER_BREAKER_TRIPPED")
 
     def test_window_cumulative_ceremony_ratio_catches_interleaved_cheap_round(self) -> None:
-        # [1000/10, 1/10, 1000/10] -> streak resets at R2, but 3-round window ratio is 2001/30 = 66.7 > 3.0!
-        ceremonies = [1000.0, 1.0, 1000.0]
-        rounds = [
+        # N6a: [1000/10, 1/10, 1000/10] -> window ratio 66.7 > 3.0 AND compute_sec=10 < 30 -> both breakers fire
+        ceremonies_a = [1000.0, 1.0, 1000.0]
+        rounds_a = [
             {
                 "round_id": f"R{i + 1}",
-                "ceremony_sec": ceremonies[i],
+                "ceremony_sec": ceremonies_a[i],
                 "compute_sec": 10.0,
                 "external_input_sha256": f"{i + 1}" * 64,
                 "has_real_delta": True,
@@ -266,10 +308,37 @@ class TestProgressGuard(unittest.TestCase):
             }
             for i in range(3)
         ]
-        res = evaluate_progress_ledger({"swarm_state": "ACTIVE", "rounds": rounds})
-        self.assertFalse(res["ok"])
-        self.assertIn("CEREMONY_TO_COMPUTE_BREAKER", res["triggered_breakers"])
-        self.assertEqual(res["first_trip_round_index"], 3)
+        res_a = evaluate_progress_ledger({"swarm_state": "ACTIVE", "rounds": rounds_a})
+        self.assertFalse(res_a["ok"])
+        self.assertEqual(
+            res_a["triggered_breakers"],
+            ["CEREMONY_TO_COMPUTE_BREAKER", "FROZEN_INPUT_RECYCLE_BREAKER"],
+        )
+        self.assertEqual(res_a["first_trip_round_index"], 3)
+        self.assertEqual(res_a["verified_delta_rounds"], 0)
+        self.assertEqual(res_a["verified_merge_rounds"], 0)
+
+        # N6b: [3000/30, 3/30, 3000/30] -> same window ratio 66.7 > 3.0, compute_sec=30 >= 30 -> single-factor window trip
+        ceremonies_b = [3000.0, 3.0, 3000.0]
+        rounds_b = [
+            {
+                "round_id": f"R{i + 1}",
+                "ceremony_sec": ceremonies_b[i],
+                "compute_sec": 30.0,
+                "external_input_sha256": f"{i + 1}" * 64,
+                "has_real_delta": True,
+                "eval_metric_delta": 0.02,
+                "merged_to_main": False,
+                "output_artifact_sha256": f"{i + 4}" * 64,
+            }
+            for i in range(3)
+        ]
+        res_b = evaluate_progress_ledger({"swarm_state": "ACTIVE", "rounds": rounds_b})
+        self.assertFalse(res_b["ok"])
+        self.assertEqual(res_b["triggered_breakers"], ["CEREMONY_TO_COMPUTE_BREAKER"])
+        self.assertEqual(res_b["first_trip_round_index"], 3)
+        self.assertEqual(res_b["verified_delta_rounds"], 3)
+        self.assertEqual(res_b["verified_merge_rounds"], 0)
 
     def test_global_non_delta_streak_and_per_input_recycle_both_enforced(self) -> None:
         # 1. ABAB alternating two inputs without delta -> trips at Round 3 via global non-delta streak!
@@ -528,6 +597,56 @@ class TestProgressGuard(unittest.TestCase):
             cer_res = audit_git_repository_progress(repo, main_ref="main", now_epoch=now_100h + 120.0)
             self.assertFalse(cer_res["ok"])
             self.assertIn("GIT_CEREMONY_DOMINANCE_BREAKER", cer_res["triggered_breakers"])
+
+    def test_git_audit_unicode_quotepath_invariance_and_non_monotonic_timestamps(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="go_os_pg_utf8_") as td:
+            repo = Path(td)
+            _git(repo, ["init", "-b", "main"])
+            _git(repo, ["config", "user.name", "Test Bot"])
+            _git(repo, ["config", "user.email", "bot@example.com"])
+            t_now = 1700500000.0
+            t_base = {"GIT_AUTHOR_DATE": f"{int(t_now - 600)} +0000", "GIT_COMMITTER_DATE": f"{int(t_now - 600)} +0000"}
+            (repo / "base.py").write_text("x = 1\n", encoding="utf-8")
+            _git(repo, ["add", "."])
+            _git(repo, ["commit", "-m", "base"], env=t_base)
+
+            _git(repo, ["checkout", "-b", "feat/cn-ceremony"])
+            for i in range(5):
+                (repo / "protocol-评审.md").write_text(f"# 评审 {i}\n", encoding="utf-8")
+                _git(repo, ["add", "."])
+                _git(repo, ["commit", "-m", f"cn-{i}"], env=t_base)
+
+            for qp in ("true", "false"):
+                _git(repo, ["config", "core.quotePath", qp])
+                res_qp = audit_git_repository_progress(repo, main_ref="main", now_epoch=t_now)
+                self.assertFalse(res_qp["ok"])
+                self.assertEqual(res_qp["ceremony_file_touches"], 5)
+                self.assertEqual(res_qp["substantive_file_touches"], 1)
+                self.assertEqual(res_qp["triggered_breakers"], ["GIT_CEREMONY_DOMINANCE_BREAKER"])
+
+            # Non-monotonic timestamps in main..HEAD: parent is 1h ago, child is 100h ago -> must report 100.0h!
+            _git(repo, ["checkout", "main"])
+            _git(repo, ["checkout", "-b", "feat/non-monotonic"])
+            (repo / "step1.py").write_text("a = 1\n", encoding="utf-8")
+            _git(repo, ["add", "."])
+            env_1h = {
+                "GIT_AUTHOR_DATE": f"{int(t_now - 3600)} +0000",
+                "GIT_COMMITTER_DATE": f"{int(t_now - 3600)} +0000",
+            }
+            _git(repo, ["commit", "-m", "parent 1h ago"], env=env_1h)
+
+            (repo / "step2.py").write_text("b = 2\n", encoding="utf-8")
+            _git(repo, ["add", "."])
+            env_100h = {
+                "GIT_AUTHOR_DATE": f"{int(t_now - 100 * 3600)} +0000",
+                "GIT_COMMITTER_DATE": f"{int(t_now - 100 * 3600)} +0000",
+            }
+            _git(repo, ["commit", "-m", "child backdated 100h ago"], env=env_100h)
+
+            res_nm = audit_git_repository_progress(repo, main_ref="main", now_epoch=t_now)
+            self.assertFalse(res_nm["ok"])
+            self.assertEqual(res_nm["oldest_unmerged_branch_age_hours"], 100.0)
+            self.assertIn("MAINLINE_DRIFT_BREAKER", res_nm["triggered_breakers"])
 
 
 if __name__ == "__main__":
