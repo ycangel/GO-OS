@@ -1,0 +1,13 @@
+{
+  "swarm_state": "ACTIVE",
+  "unmerged_branch_commits": 241,
+  "hours_since_main_merge": 429.0,
+  "rounds": [
+    {"round_id": "R49", "ceremony_sec": 2547.90, "compute_sec": 3.51, "external_input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "has_real_delta": false, "merged_to_main": false, "output_artifact_sha256": ""},
+    {"round_id": "R50", "ceremony_sec": 2418.00, "compute_sec": 3.40, "external_input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "has_real_delta": false, "merged_to_main": false, "output_artifact_sha256": ""},
+    {"round_id": "R51", "ceremony_sec": 2610.50, "compute_sec": 3.62, "external_input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "has_real_delta": false, "merged_to_main": false, "output_artifact_sha256": ""},
+    {"round_id": "R52", "ceremony_sec": 2514.27, "compute_sec": 3.48, "external_input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "has_real_delta": false, "merged_to_main": false, "output_artifact_sha256": ""},
+    {"round_id": "R53", "ceremony_sec": 2490.10, "compute_sec": 3.55, "external_input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "has_real_delta": false, "merged_to_main": false, "output_artifact_sha256": ""},
+    {"round_id": "R54", "ceremony_sec": 2580.40, "compute_sec": 3.49, "external_input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "has_real_delta": false, "merged_to_main": false, "output_artifact_sha256": ""}
+  ]
+}

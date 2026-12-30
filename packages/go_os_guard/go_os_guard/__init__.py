@@ -12,8 +12,9 @@ Modules:
   - `veto_ledger`: Zero-PII Human Architecture Veto Ledger for distilling human judgment into rules.
   - `public_leak_guard`: Fail-closed secret, PII, personal-path, and custom-term release scanner.
   - `harness`: Gen-18 self-evolving coding-agent harness primitives (`edge_probe`, `harness_guards`, `transactional_checkpoint`, `monotonic_rescue`, `path_guard`) proven at p = 0.03125 with 0 sealed holdout regressions.
+  - `progress_guard`: Deterministic Anti-Theater & Real-Progress Circuit Breaker (`CEREMONY_TO_COMPUTE_BREAKER`, `FROZEN_INPUT_RECYCLE_BREAKER`, `MAINLINE_DRIFT_BREAKER`, and zero-token `PARKED_EXTERNAL_BLOCKER` honest sleep).
 """
 from __future__ import annotations
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 __all__ = ["__version__"]

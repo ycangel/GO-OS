@@ -8,6 +8,7 @@ Subcommands:
   - `sunset`: Autonomous Scaffolding Sunset & Crutch-Ablation Loop (`validate-manifest` / `check-triggers` / `eval-ablation`).
   - `attribution-check`: 5-Bucket 3-Proof failure attribution, false-blame audit, Dual-Mix Simpson's-paradox & counterfactual anti-leakage check.
   - `veto-ledger`: Zero-PII Human Architecture Veto Ledger (`record` / `distill` / `summary`).
+  - `progress-guard`: Deterministic Anti-Theater & Real-Progress Circuit Breaker (`audit` / `admit-next-round` / `audit-git` / `--demo-theater`).
 """
 from __future__ import annotations
 
@@ -29,6 +30,25 @@ from go_os_guard.eval_spec import (
 )
 from go_os_guard.exec_verifier import decide_audit_tier
 from go_os_guard.physical_oracle import audit_source_file_anticheat, run_physical_oracle_verification
+from go_os_guard.progress_guard import (
+    DEFAULT_CEREMONY_WINDOW_ROUNDS,
+    DEFAULT_MAX_CEREMONY_RATIO,
+    DEFAULT_MAX_CEREMONY_STREAK,
+    DEFAULT_MAX_GIT_CEREMONY_FILE_RATIO,
+    DEFAULT_MAX_GLOBAL_NON_DELTA_STREAK,
+    DEFAULT_MAX_HOURS_WITHOUT_MAIN_MERGE,
+    DEFAULT_MAX_SAME_INPUT_ROUNDS,
+    DEFAULT_MAX_UNMERGED_COMMITS,
+    DEFAULT_MAX_WINDOW_CEREMONY_RATIO,
+    DEFAULT_MIN_COMMITS_FOR_GIT_RATIO,
+    DEFAULT_MIN_REAL_DELTA_COMPUTE_SEC,
+    SCHEMA_VERSION as PROGRESS_GUARD_SCHEMA_VERSION,
+    audit_git_repository_progress,
+    build_demo_healthy_payload,
+    build_demo_parked_payload,
+    build_demo_theater_incident_payload,
+    evaluate_progress_ledger,
+)
 from go_os_guard.public_leak_guard import scan_repository
 from go_os_guard.scaffolding_sunset import evaluate_ablation_receipt, evaluate_sunset_triggers, validate_manifest
 from go_os_guard.veto_ledger import mark_veto_distilled, record_human_veto, summarize_veto_ledger
@@ -563,6 +583,197 @@ def cmd_harness_demo(args: argparse.Namespace) -> int:
     return 0 if ok else 2
 
 
+def _read_json_file_exact(exact_path: str, flag_name: str) -> tuple[Any, dict[str, Any] | None]:
+    if not isinstance(exact_path, str) or not exact_path.strip():
+        return None, {"ok": False, "error": f"MISSING_REQUIRED_FLAG:{flag_name}"}
+    if exact_path != exact_path.strip():
+        return None, {
+            "ok": False,
+            "error": "AMBIGUOUS_WHITESPACE_PATH",
+            "detail": f"{flag_name} contains leading or trailing whitespace; silent trimming is forbidden",
+        }
+    fp = Path(exact_path).expanduser()
+    if not fp.is_file():
+        return None, {"ok": False, "error": f"FILE_NOT_FOUND:{flag_name}", "path": str(fp)}
+    try:
+        return json.loads(fp.read_text(encoding="utf-8")), None
+    except Exception as exc:
+        return None, {"ok": False, "error": f"INVALID_JSON:{flag_name}", "detail": str(exc)}
+
+
+def _reject_progress_guard_cli(error_code: str, detail: str) -> int:
+    err_out = {
+        "schema_version": PROGRESS_GUARD_SCHEMA_VERSION,
+        "ok": False,
+        "verdict": "INVALID_INPUT_FAIL_CLOSED",
+        "admit_next_round": False,
+        "error": error_code,
+        "detail": detail,
+        "triggered_breakers": [error_code],
+    }
+    print(json.dumps(err_out, ensure_ascii=False, indent=2))
+    return 2
+
+
+def cmd_progress_guard(args: argparse.Namespace) -> int:
+    raw_actions = list(args.action or [])
+    if len(raw_actions) > 1:
+        return _reject_progress_guard_cli(
+            "CONFLICTING_ACTION_FLAGS",
+            f"--action may only be specified once (got {raw_actions})",
+        )
+    eff_action = raw_actions[0] if len(raw_actions) == 1 else "audit"
+
+    raw_inputs = list(args.input_file or [])
+    if len(raw_inputs) > 1:
+        return _reject_progress_guard_cli(
+            "DUPLICATE_INPUT_FILE_FLAG",
+            "--input-file may only be specified once",
+        )
+    has_input_file_flag = len(raw_inputs) == 1
+    eff_input_file = ""
+    if has_input_file_flag:
+        if not isinstance(raw_inputs[0], str) or not raw_inputs[0].strip():
+            return _reject_progress_guard_cli(
+                "EMPTY_INPUT_FILE_PATH",
+                "--input-file path must not be empty or whitespace",
+            )
+        if raw_inputs[0] != raw_inputs[0].strip():
+            return _reject_progress_guard_cli(
+                "AMBIGUOUS_WHITESPACE_PATH",
+                "--input-file path contains leading or trailing whitespace; silent trimming is forbidden",
+            )
+        eff_input_file = raw_inputs[0]
+
+    raw_repo_roots = list(args.repo_root or [])
+    if len(raw_repo_roots) > 1:
+        return _reject_progress_guard_cli("DUPLICATE_GIT_FLAG", "--repo-root may only be specified once")
+    eff_repo_root = ""
+    if len(raw_repo_roots) == 1:
+        if not isinstance(raw_repo_roots[0], str) or not raw_repo_roots[0].strip():
+            return _reject_progress_guard_cli("EMPTY_GIT_FLAG_VALUE", "--repo-root must not be empty or whitespace")
+        if raw_repo_roots[0] != raw_repo_roots[0].strip():
+            return _reject_progress_guard_cli(
+                "AMBIGUOUS_WHITESPACE_PATH",
+                "--repo-root contains leading or trailing whitespace; silent trimming is forbidden",
+            )
+        eff_repo_root = raw_repo_roots[0]
+
+    raw_main_refs = list(args.main_ref or [])
+    if len(raw_main_refs) > 1:
+        return _reject_progress_guard_cli("DUPLICATE_GIT_FLAG", "--main-ref may only be specified once")
+    eff_main_ref = ""
+    if len(raw_main_refs) == 1:
+        if not isinstance(raw_main_refs[0], str) or not raw_main_refs[0].strip():
+            return _reject_progress_guard_cli("EMPTY_GIT_FLAG_VALUE", "--main-ref must not be empty or whitespace")
+        if raw_main_refs[0] != raw_main_refs[0].strip():
+            return _reject_progress_guard_cli(
+                "AMBIGUOUS_WHITESPACE_REF",
+                "--main-ref contains leading or trailing whitespace; silent trimming is forbidden",
+            )
+        eff_main_ref = raw_main_refs[0]
+
+    dirty_flag_count = int(args.allow_dirty_worktree or 0)
+    if dirty_flag_count > 1:
+        return _reject_progress_guard_cli("DUPLICATE_GIT_FLAG", "--allow-dirty-worktree may only be specified once")
+
+    demo_counts = (
+        ("--demo-theater", int(args.demo_theater or 0)),
+        ("--demo-healthy", int(args.demo_healthy or 0)),
+        ("--demo-parked", int(args.demo_parked or 0)),
+    )
+    total_demo_invocations = sum(c for _, c in demo_counts)
+    demo_flags = [name for name, c in demo_counts if c > 0]
+    is_audit_git = eff_action == "audit-git"
+    has_git_flags = bool(raw_repo_roots or raw_main_refs or int(args.allow_dirty_worktree or 0) > 0)
+
+    if total_demo_invocations > 1:
+        return _reject_progress_guard_cli(
+            "CONFLICTING_INPUT_SOURCES",
+            f"Demo flags cannot be repeated or combined: {demo_flags}",
+        )
+    if demo_flags and (has_input_file_flag or is_audit_git or has_git_flags):
+        return _reject_progress_guard_cli(
+            "CONFLICTING_INPUT_SOURCES",
+            "Demo flags are mutually exclusive with --input-file, --action audit-git, and git repository flags",
+        )
+    if is_audit_git and has_input_file_flag:
+        return _reject_progress_guard_cli(
+            "CONFLICTING_INPUT_SOURCES",
+            "--action audit-git cannot be combined with --input-file",
+        )
+    if (not is_audit_git) and has_git_flags:
+        return _reject_progress_guard_cli(
+            "CONFLICTING_INPUT_SOURCES",
+            "--repo-root, --main-ref, and --allow-dirty-worktree are only valid with --action audit-git",
+        )
+
+    if demo_flags:
+        if int(args.demo_theater or 0) > 0:
+            payload = build_demo_theater_incident_payload()
+        elif int(args.demo_parked or 0) > 0:
+            payload = build_demo_parked_payload()
+        else:
+            payload = build_demo_healthy_payload()
+        out = evaluate_progress_ledger(
+            payload,
+            action=eff_action,
+            max_ceremony_ratio=args.max_ceremony_ratio,
+            max_ceremony_streak=args.max_ceremony_streak,
+            ceremony_window_rounds=args.ceremony_window_rounds,
+            max_window_ceremony_ratio=args.max_window_ceremony_ratio,
+            max_same_input_rounds=args.max_same_input_rounds,
+            max_global_non_delta_streak=args.max_global_non_delta_streak,
+            min_real_delta_compute_sec=args.min_real_delta_compute_sec,
+            max_unmerged_commits=args.max_unmerged_commits,
+            max_hours_without_main_merge=args.max_hours_without_main_merge,
+        )
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0 if out.get("ok") is True else 2
+
+    if is_audit_git:
+        target = Path(eff_repo_root).expanduser().resolve() if eff_repo_root else Path.cwd().resolve()
+        out = audit_git_repository_progress(
+            target,
+            main_ref=eff_main_ref,
+            commit_window=args.commit_window,
+            max_unmerged_commits=args.max_unmerged_commits,
+            max_hours_without_main_merge=args.max_hours_without_main_merge,
+            max_git_ceremony_file_ratio=args.max_git_ceremony_file_ratio,
+            min_commits_for_git_ratio=args.min_commits_for_git_ratio,
+            allow_dirty_worktree=int(args.allow_dirty_worktree or 0) > 0,
+        )
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0 if out.get("ok") is True else 2
+
+    if not has_input_file_flag:
+        return _reject_progress_guard_cli(
+            "MISSING_REQUIRED_FLAG:--input-file",
+            "Specify --input-file <ledger.json>, --action audit-git, or a single --demo-* flag",
+        )
+    obj, err = _read_json_file_exact(eff_input_file, "--input-file")
+    if err:
+        return _reject_progress_guard_cli(
+            str(err.get("error", "INVALID_INPUT_FILE")),
+            str(err.get("detail") or err.get("path") or "--input-file could not be loaded"),
+        )
+    out = evaluate_progress_ledger(
+        obj,
+        action=eff_action,
+        max_ceremony_ratio=args.max_ceremony_ratio,
+        max_ceremony_streak=args.max_ceremony_streak,
+        ceremony_window_rounds=args.ceremony_window_rounds,
+        max_window_ceremony_ratio=args.max_window_ceremony_ratio,
+        max_same_input_rounds=args.max_same_input_rounds,
+        max_global_non_delta_streak=args.max_global_non_delta_streak,
+        min_real_delta_compute_sec=args.min_real_delta_compute_sec,
+        max_unmerged_commits=args.max_unmerged_commits,
+        max_hours_without_main_merge=args.max_hours_without_main_merge,
+    )
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0 if out.get("ok") is True else 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="go-os-guard",
@@ -672,6 +883,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Run 60-second zero-token live demo of Gen-18 self-evolving agent harness primitives",
     )
     p_hd.set_defaults(func=cmd_harness_demo)
+
+    p_pg = sub.add_parser(
+        "progress-guard",
+        help="Deterministic Anti-Theater & Real-Progress Circuit Breaker (audit / admit-next-round / audit-git / --demo-theater)",
+    )
+    p_pg.add_argument("--action", action="append", choices=("audit", "admit-next-round", "audit-git"), default=None)
+    p_pg.add_argument("--input-file", action="append", default=None)
+    p_pg.add_argument("--repo-root", action="append", default=None)
+    p_pg.add_argument("--main-ref", action="append", default=None)
+    p_pg.add_argument("--commit-window", type=int, default=30)
+    p_pg.add_argument("--allow-dirty-worktree", action="count", default=0, help="Allow uncommitted working-tree files during --action audit-git")
+    p_pg.add_argument("--max-ceremony-ratio", type=float, default=DEFAULT_MAX_CEREMONY_RATIO)
+    p_pg.add_argument("--max-ceremony-streak", type=int, default=DEFAULT_MAX_CEREMONY_STREAK)
+    p_pg.add_argument("--ceremony-window-rounds", type=int, default=DEFAULT_CEREMONY_WINDOW_ROUNDS)
+    p_pg.add_argument("--max-window-ceremony-ratio", type=float, default=DEFAULT_MAX_WINDOW_CEREMONY_RATIO)
+    p_pg.add_argument("--max-same-input-rounds", type=int, default=DEFAULT_MAX_SAME_INPUT_ROUNDS)
+    p_pg.add_argument("--max-global-non-delta-streak", type=int, default=DEFAULT_MAX_GLOBAL_NON_DELTA_STREAK)
+    p_pg.add_argument("--min-real-delta-compute-sec", type=float, default=DEFAULT_MIN_REAL_DELTA_COMPUTE_SEC)
+    p_pg.add_argument("--max-unmerged-commits", type=int, default=DEFAULT_MAX_UNMERGED_COMMITS)
+    p_pg.add_argument("--max-hours-without-main-merge", type=float, default=DEFAULT_MAX_HOURS_WITHOUT_MAIN_MERGE)
+    p_pg.add_argument("--max-git-ceremony-file-ratio", type=float, default=DEFAULT_MAX_GIT_CEREMONY_FILE_RATIO)
+    p_pg.add_argument("--min-commits-for-git-ratio", type=int, default=DEFAULT_MIN_COMMITS_FOR_GIT_RATIO)
+    p_pg.add_argument("--demo-theater", action="count", default=0, help="Replay 726:1 Audit Theater batch (trips at Round 3, exit 2)")
+    p_pg.add_argument("--demo-healthy", action="count", default=0, help="Replay healthy iterative training + mainline merge trace (exit 0)")
+    p_pg.add_argument("--demo-parked", action="count", default=0, help="Replay compliant zero-token PARKED_EXTERNAL_BLOCKER honest sleep")
+    p_pg.set_defaults(func=cmd_progress_guard)
 
     return ap
 
